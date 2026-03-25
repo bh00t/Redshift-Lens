@@ -1,0 +1,10 @@
+# 1. Ignore a specific file
+lens.log
+RedshiftLens_Documentation.docx
+
+# 2. Ignore an entire folder (add a trailing slash)
+scrap/
+__pycache__/
+venv/
+
+# 4. Ignore a file in a specific path

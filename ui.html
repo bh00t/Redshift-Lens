@@ -1,0 +1,3287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redshift Lens</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',system-ui,sans-serif;font-size:13px;line-height:1.5;background:#f2f2f0;color:#111;-webkit-font-smoothing:antialiased}
+body.dark{background:#1a1b1e;color:#c1c2c5}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25)}
+.dark ::-webkit-scrollbar-thumb{background:#30363d}
+.dark ::-webkit-scrollbar-thumb:hover{background:#484f58}
+
+#app{display:flex;flex-direction:column;height:100vh}
+#main{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* Progress bar */
+#lbar{position:fixed;top:0;left:0;right:0;height:2px;background:#f5ce00;transform:scaleX(0);transform-origin:left;transition:transform .2s ease;z-index:999}
+#lbar.on{transform:scaleX(.75)}
+#lbar.done{transform:scaleX(1);opacity:0;transition:transform .15s,opacity .2s .1s}
+
+/* ════════════════════════════════════════
+   TOPBAR — white, clean, DuckDB style
+════════════════════════════════════════ */
+#topbar{
+  height:56px;
+  background:#fff;
+  border-bottom:1px solid #e8e8e6;
+  display:flex;align-items:center;
+  padding:0 24px;gap:10px;
+  flex-shrink:0;position:relative;z-index:100;
+}
+.dark #topbar{background:#25262b;border-color:#373a40}
+
+.logo{display:flex;align-items:center;gap:9px;padding-right:20px;border-right:1px solid #e8e8e6;margin-right:6px;user-select:none;cursor:default;flex-shrink:0}
+.dark .logo{border-color:#30363d}
+.logo-mark{width:28px;height:28px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 0 2px #f5ce00}
+.dark .logo-mark{background:#f5ce00;box-shadow:0 0 0 2px #e3b341}
+.dark .logo-mark svg{color:#0d1117}
+.logo-mark svg{color:#f5ce00}
+.logo-name{font-size:15px;font-weight:800;color:#111;letter-spacing:-.03em}
+.dark .logo-name{color:#c1c2c5}
+.logo-sep{color:#ccc;margin:0 4px;font-weight:300}
+.logo-sub{font-size:13px;color:#888;font-weight:400}
+
+.tbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:500;cursor:pointer;transition:all .12s ease;white-space:nowrap;border:none}
+.tbtn.add{background:#f5ce00;color:#111;font-weight:600}
+.tbtn.add:hover{background:#e8c200;transform:translateY(-1px)}
+.tbtn.add:active{transform:scale(.97)}
+.tbtn.clr{background:transparent;color:#666;border:1.5px solid #e0e0de}
+.dark .tbtn.clr{color:#909296;border-color:#373a40}
+.tbtn.clr:hover{border-color:#ff4444;color:#ff4444;background:#fff5f5}
+.dark .tbtn.clr:hover{background:#1f1211;border-color:#f85149;color:#f85149}
+
+.tb-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tb-center{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center}
+
+.search{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;background:#f2f2f0;border:1.5px solid transparent;border-radius:99px;width:240px;transition:all .15s ease}
+.dark .search{background:#25262b;border-color:#373a40}
+.search:focus-within{border-color:#f5ce00;background:#fff;box-shadow:0 0 0 3px rgba(245,206,0,.15)}
+.dark .search:focus-within{background:#1a1b1e;border-color:#e3b341;box-shadow:0 0 0 3px rgba(227,179,65,.15)}
+.search input{background:none;border:none;outline:none;font-family:'Fira Code',monospace;font-size:11px;color:#111;width:100%}
+.dark .search input{color:#c1c2c5}
+.search input::placeholder{color:#aaa}
+.search-ic{color:#aaa;flex-shrink:0;transition:color .12s}
+.search:focus-within .search-ic{color:#b8980a}
+
+.icon-btn{width:34px;height:34px;border-radius:99px;background:transparent;border:1.5px solid #e0e0de;cursor:pointer;color:#666;display:flex;align-items:center;justify-content:center;transition:all .12s ease}
+.dark .icon-btn{border-color:#373a40;color:#909296;background:transparent}
+.icon-btn:hover{background:#f2f2f0;border-color:#ccc;color:#111}
+.dark .icon-btn:hover{background:#2c2e33;color:#c1c2c5;border-color:#5c5f66}
+
+.file-chip{height:26px;padding:0 11px;border-radius:99px;background:#fff8cc;color:#7a6600;border:1.5px solid #f0d900;font-family:'Fira Code',monospace;font-size:10px;font-weight:500;display:flex;align-items:center;gap:4px}
+.dark .file-chip{background:#2b2502;color:#e3b341;border-color:#c4870d}
+
+/* ════════════════════════════════════════
+   LEFT PANEL — docs sidebar style
+════════════════════════════════════════ */
+#left{width:256px;min-width:160px;max-width:480px;display:flex;flex-direction:column;background:#fff;border-right:1px solid #e8e8e6;flex-shrink:0;position:relative}
+.dark #left{background:#1a1b1e;border-color:#373a40}
+
+#left-header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:40px;border-bottom:1px solid #e8e8e6;background:#f8f8f6;flex-shrink:0}
+.dark #left-header{background:#25262b;border-color:#373a40}
+.panel-lbl{font-family:'Fira Code',monospace;font-size:9px;font-weight:500;color:#aaa;letter-spacing:.14em;text-transform:uppercase}
+.total-chip{font-family:'Fira Code',monospace;font-size:10px;font-weight:600;color:#7a6600;background:#fff8cc;border:1.5px solid #f0d900;border-radius:99px;padding:1px 8px}
+.dark .total-chip{background:#2b2502;color:#e3b341;border-color:#c4870d}
+
+#tree-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+
+/* Drop hint */
+#drop-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;padding:24px;text-align:center}
+.dh-box{width:48px;height:48px;border-radius:12px;border:2px dashed #ddd;background:#f8f8f6;display:flex;align-items:center;justify-content:center;color:#ccc;animation:dhbounce 3s ease-in-out infinite}
+.dark .dh-box{border-color:#333;background:#222;color:#444}
+@keyframes dhbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.dh-t{font-size:13px;font-weight:700;color:#333;letter-spacing:-.01em}
+.dark .dh-t{color:#909296}
+.dh-s{font-size:12px;color:#aaa;line-height:1.8}
+.dh-s b{color:#b8980a;font-weight:600}
+
+/* Schema rows — clean, no icons */
+.schema-block{border-bottom:1px solid #f0f0ee}
+.dark .schema-block{border-color:#2c2e33}
+.schema-row{display:flex;align-items:center;gap:7px;padding:7px 16px;cursor:pointer;user-select:none;transition:background .1s;position:relative}
+.schema-row:hover{background:#f8f8f6}
+.dark .schema-row:hover{background:#25262b}
+.s-caret{font-size:7px;color:#ccc;width:10px;flex-shrink:0;transition:transform .12s ease;text-align:center}
+.s-caret.open{transform:rotate(90deg);color:#888}
+.s-name{font-size:13px;font-weight:700;color:#111;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.02em;transition:color .1s}
+.dark .s-name{color:#c1c2c5}
+.schema-row.s-open .s-name{color:#b8980a}
+.s-count{font-family:'Fira Code',monospace;font-size:10px;color:#aaa;min-width:20px;text-align:right;flex-shrink:0}
+.dark .s-count{color:#5c5f66}
+.schema-row:hover .s-count{color:#888}
+
+/* Type group rows */
+.type-row{display:flex;align-items:center;gap:6px;padding:3px 16px 3px 28px;cursor:pointer;user-select:none;transition:background .1s}
+.type-row:hover{background:#f8f8f6}
+.dark .type-row:hover{background:#25262b}
+.t-caret{font-size:6px;color:#ddd;width:8px;flex-shrink:0;transition:transform .12s ease}
+.t-caret.open{transform:rotate(90deg);color:#aaa}
+.t-pill{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:99px;font-family:'Fira Code',monospace;font-size:9px;font-weight:500;border:1px solid;flex-shrink:0;letter-spacing:.02em}
+.t-count{font-family:'Fira Code',monospace;font-size:9px;color:#bbb;margin-left:auto}
+.dark .t-count{color:#5c5f66}
+
+/* Type pill colors */
+.tp-TABLE{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
+.tp-VIEW{color:#065f46;background:#ecfdf5;border-color:#a7f3d0}
+.tp-MV{color:#5b21b6;background:#f5f3ff;border-color:#ddd6fe}
+.tp-PROC{color:#b45309;background:#fff7ed;border-color:#fcd34d}
+.tp-FUNC{color:#9d174d;background:#fdf4ff;border-color:#f5d0fe}
+.tp-EXT{color:#065f46;background:#ecfdf5;border-color:#a7f3d0}
+.tp-CON{color:#4c1d95;background:#f5f3ff;border-color:#ddd6fe}
+.tp-GRNT{color:#7c2d12;background:#fff7ed;border-color:#fed7aa}
+.tp-SCH{color:#374151;background:#f9fafb;border-color:#e5e7eb}
+.tp-DEP{color:#991b1b;background:#fef2f2;border-color:#fecaca}
+.tp-USE{color:#78350f;background:#fffbeb;border-color:#fde68a}
+.dark .tp-TABLE{color:#93c5fd;background:#1e3a5f;border-color:#1d4ed8}
+.dark .tp-VIEW{color:#6ee7b7;background:#064e3b;border-color:#065f46}
+.dark .tp-MV{color:#c4b5fd;background:#2e1065;border-color:#4c1d95}
+.dark .tp-PROC{color:#fdba74;background:#431407;border-color:#9a3412}
+.dark .tp-FUNC{color:#f0abfc;background:#3b0764;border-color:#7e22ce}
+.dark .tp-EXT{color:#6ee7b7;background:#064e3b;border-color:#065f46}
+.dark .tp-CON{color:#c4b5fd;background:#2e1065;border-color:#4c1d95}
+.dark .tp-GRNT{color:#fdba74;background:#431407;border-color:#7c2d12}
+.dark .tp-SCH{color:#9ca3af;background:#1f2937;border-color:#374151}
+.dark .tp-DEP{color:#fca5a5;background:#450a0a;border-color:#7f1d1d}
+.dark .tp-USE{color:#fcd34d;background:#1c1407;border-color:#78350f}
+
+/* Object rows */
+.obj-row{display:flex;align-items:center;gap:7px;padding:4px 16px 4px 42px;cursor:pointer;border-left:2px solid transparent;transition:all .1s ease}
+.obj-row:hover{background:#f8f8f6}
+.dark .obj-row:hover{background:#25262b}
+.obj-row.sel{background:#fffdf0;border-left-color:#f5ce00}
+.dark .obj-row.sel{background:#2b2502;border-left-color:#e3b341}
+.obj-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.obj-lbl{font-family:'Fira Code',monospace;font-size:11px;color:#666;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .1s}
+.obj-row:hover .obj-lbl{color:#111}
+.dark .obj-row:hover .obj-lbl{color:#e6edf3}
+.obj-row.sel .obj-lbl{color:#7a6600;font-weight:500}
+.dark .obj-row.sel .obj-lbl{color:#e3b341}
+
+#rz{position:absolute;right:-2px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:20}
+#rz:hover::after{content:'';position:absolute;inset:0;background:#f5ce00;opacity:.2;border-radius:2px}
+
+/* ════════════════════════════════════════
+   RIGHT PANEL
+════════════════════════════════════════ */
+#right{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#f2f2f0;min-height:0}
+.dark #right{background:#1a1b1e}
+
+/* Banners */
+#error-banner{display:none;flex-shrink:0;background:#fff5f5;border-bottom:1px solid #fecaca;padding:10px 20px;gap:10px;align-items:flex-start}
+.dark #error-banner{background:#1f1414;border-color:#5a2020}
+#error-banner.visible{display:flex;animation:slidedown .15s ease}
+@keyframes slidedown{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.eb-icon{width:22px;height:22px;border-radius:50%;background:#ef4444;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;flex-shrink:0;font-weight:700;margin-top:1px}
+.eb-body{flex:1;min-width:0}
+.eb-title{font-size:12px;font-weight:700;color:#b91c1c;margin-bottom:2px;letter-spacing:-.01em}
+.dark .eb-title{color:#f85149}
+.eb-msg{font-size:11px;color:#444;line-height:1.55}
+.dark .eb-msg{color:#909296}
+.eb-hint{font-family:'Fira Code',monospace;font-size:10px;color:#888;margin-top:3px;line-height:1.65;max-height:3.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.eb-close{width:20px;height:20px;border-radius:50%;border:none;background:transparent;cursor:pointer;color:#aaa;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;transition:all .1s}
+.eb-close:hover{background:#fee2e2;color:#ef4444}
+
+#warn-banner{display:none;flex-shrink:0;background:#fffdf0;border-bottom:1px solid #f0d900;padding:9px 20px;gap:9px;align-items:flex-start}
+.dark #warn-banner{background:#1f1b00;border-color:#c4870d}
+#warn-banner.visible{display:flex;animation:slidedown .15s ease}
+.wb-icon{color:#b8980a;font-size:13px;flex-shrink:0;margin-top:1px}
+.wb-body{flex:1;min-width:0}
+.wb-title{font-size:12px;font-weight:700;color:#7a6600;margin-bottom:2px;letter-spacing:-.01em}
+.dark .wb-title{color:#e3b341}
+.wb-msg{font-size:11px;color:#444;line-height:1.55}
+.dark .wb-msg{color:#909296}
+.wb-hint{font-family:'Fira Code',monospace;font-size:10px;color:#888;margin-top:3px;line-height:1.65;max-height:3.3em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wb-close{background:transparent;border:none;cursor:pointer;color:#b8980a;font-size:14px;padding:0 2px;flex-shrink:0}
+
+/* ════════════════════════════════════════
+   WELCOME — DuckDB hero style
+════════════════════════════════════════ */
+#welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px;animation:springin .25s ease;position:relative;overflow:hidden}
+@keyframes springin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#welcome::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(0,0,0,.07) 1px,transparent 1px);background-size:28px 28px}
+.dark #welcome::before{background-image:radial-gradient(circle,rgba(255,255,255,.04) 1px,transparent 1px)}
+
+.w-icon-wrap{width:56px;height:56px;background:#111;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:20px;position:relative;z-index:1}
+.dark .w-icon-wrap{background:#e6edf3}
+.w-icon-wrap svg{color:#f5ce00}
+.dark .w-icon-wrap svg{color:#0d1117}
+
+.w-brand{text-align:center;position:relative;z-index:1;margin-bottom:10px}
+.w-title{font-size:32px;font-weight:900;color:#111;letter-spacing:-.04em;line-height:1}
+.dark .w-title{color:#c1c2c5}
+.w-tagline{font-family:'Fira Code',monospace;font-size:10px;color:#aaa;letter-spacing:.14em;text-transform:uppercase;margin-top:8px}
+
+.w-desc{font-size:13px;color:#666;text-align:center;line-height:1.75;max-width:320px;position:relative;z-index:1;margin-bottom:20px}
+.dark .w-desc{color:#6e7681}
+
+.w-cta{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;background:#f5ce00;color:#111;border:none;border-radius:99px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s ease;position:relative;z-index:1;margin-bottom:28px;letter-spacing:-.01em}
+.w-cta:hover{background:#e8c200;transform:translateY(-1px);box-shadow:0 4px 16px rgba(245,206,0,.35)}
+.w-cta:active{transform:scale(.98)}
+
+/* Feature cards — DuckDB pill tags style */
+.w-features{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:480px;width:100%;position:relative;z-index:1;border:1px solid #e8e8e6;border-radius:12px;overflow:hidden;background:#e8e8e6}
+.dark .w-features{border-color:#373a40;background:#373a40}
+.w-feat{display:flex;flex-direction:column;gap:5px;padding:16px 16px;background:#fff;transition:background .1s}
+.dark .w-feat{background:#25262b}
+.w-feat:hover{background:#fffdf0}
+.dark .w-feat:hover{background:#2c2e33}
+.w-feat-icon{width:32px;height:32px;border-radius:8px;background:#f8f6e0;display:flex;align-items:center;justify-content:center;margin-bottom:4px;flex-shrink:0}
+.dark .w-feat-icon{background:#2c2e33}
+.w-feat-icon svg{color:#b8980a}
+.w-feat-title{font-size:12px;font-weight:700;color:#111;letter-spacing:-.02em}
+.dark .w-feat-title{color:#c1c2c5}
+.w-feat-desc{font-size:11px;color:#888;line-height:1.4}
+
+/* ════════════════════════════════════════
+   SCRIPTS STATUS
+════════════════════════════════════════ */
+#scripts-status{display:none;flex-direction:column;padding:24px;overflow-y:auto;gap:16px;background:#f2f2f0;min-height:0;max-height:100%}
+.dark #scripts-status{background:#1a1b1e}
+.scripts-hd{font-size:22px;font-weight:900;color:#111;letter-spacing:-.04em}
+.dark .scripts-hd{color:#c1c2c5}
+.scripts-sub{font-size:12px;color:#888;margin-top:4px}
+.scripts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:800px}
+.script-row{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#fff;border:1px solid #e8e8e6;border-left:3px solid #e8e8e6;border-radius:8px;transition:all .12s ease}
+.dark .script-row{background:#25262b;border-color:#373a40;border-left-color:#373a40}
+.script-row:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.script-row.loaded{border-left-color:#f5ce00}
+.script-row.missing{opacity:.45}
+.script-row-top{display:flex;align-items:center;gap:6px}
+.script-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.script-dot.loaded{background:#f5ce00}
+.script-dot.missing{background:#ddd}
+.script-name{font-family:'Fira Code',monospace;font-size:10px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#444}
+.dark .script-name{color:#909296}
+.script-row.loaded .script-name{color:#111}
+.dark .script-row.loaded .script-name{color:#c1c2c5}
+.script-count{font-family:'Fira Code',monospace;font-size:10px;font-weight:600;flex-shrink:0;color:#b8980a}
+.script-row.missing .script-count{color:#ccc}
+.script-desc{font-size:11px;line-height:1.4;color:#888}
+.scripts-tip{background:#fff;border:1px solid #e8e8e6;border-radius:8px;padding:10px 13px;font-size:11px;color:#666;line-height:1.7;max-width:800px}
+.dark .scripts-tip{background:#25262b;border-color:#373a40;color:#5c5f66}
+.scripts-tip code{font-family:'Fira Code',monospace;font-size:10px;background:#f2f2f0;padding:1px 5px;border-radius:4px;color:#555}
+.dark .scripts-tip code{background:#2c2e33;color:#909296}
+
+/* ════════════════════════════════════════
+   DETAIL PANEL
+════════════════════════════════════════ */
+#det{display:none;flex-direction:column;height:100%;overflow:hidden;min-height:0}
+#det.vis{display:flex!important;flex-direction:column;height:100%;animation:slidein .15s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
+
+#ohdr{display:flex;align-items:center;gap:12px;padding:0 24px;height:60px;background:#fff;border-bottom:1px solid #e8e8e6;flex-shrink:0}
+.dark #ohdr{background:#25262b;border-color:#373a40}
+.oh-stripe{width:3px;height:36px;border-radius:99px;flex-shrink:0}
+.oh-l{display:flex;align-items:center;gap:10px;overflow:hidden;min-width:0;flex:1}
+.oh-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
+
+/* Type badge — pill style matching DuckDB tags */
+.type-badge{padding:3px 10px;border-radius:99px;font-family:'Fira Code',monospace;font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid;flex-shrink:0}
+.tb-TABLE{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.tb-VIEW{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.tb-MV{background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe}
+.tb-PROC{background:#fff7ed;color:#b45309;border-color:#fcd34d}
+.tb-FUNC{background:#fdf4ff;color:#7e22ce;border-color:#f5d0fe}
+.tb-EXT{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.tb-CON{background:#f5f3ff;color:#4c1d95;border-color:#ddd6fe}
+.tb-GRNT{background:#fff7ed;color:#7c2d12;border-color:#fed7aa}
+.tb-SCH{background:#f9fafb;color:#374151;border-color:#e5e7eb}
+.tb-DEP{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+.tb-USE{background:#fffbeb;color:#78350f;border-color:#fde68a}
+.dark .tb-TABLE{background:#1e3a5f;color:#93c5fd;border-color:#1d4ed8}
+.dark .tb-VIEW{background:#064e3b;color:#6ee7b7;border-color:#065f46}
+.dark .tb-MV{background:#2e1065;color:#c4b5fd;border-color:#4c1d95}
+.dark .tb-PROC{background:#431407;color:#fdba74;border-color:#9a3412}
+.dark .tb-FUNC{background:#3b0764;color:#f0abfc;border-color:#7e22ce}
+.dark .tb-EXT{background:#064e3b;color:#6ee7b7;border-color:#065f46}
+.dark .tb-CON{background:#2e1065;color:#c4b5fd;border-color:#4c1d95}
+.dark .tb-GRNT{background:#431407;color:#fdba74;border-color:#7c2d12}
+.dark .tb-SCH{background:#1f2937;color:#9ca3af;border-color:#374151}
+.dark .tb-DEP{background:#450a0a;color:#fca5a5;border-color:#7f1d1d}
+.dark .tb-USE{background:#1c1407;color:#fcd34d;border-color:#78350f}
+
+.oh-wrap{min-width:0;overflow:hidden;flex:1}
+.oh-nm{font-size:18px;font-weight:800;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.03em}
+.dark .oh-nm{color:#c1c2c5}
+.oh-m{font-family:'Fira Code',monospace;font-size:10px;color:#aaa;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.kpill{height:24px;padding:0 10px;border-radius:99px;font-family:'Fira Code',monospace;font-size:10px;font-weight:500;background:#fff8cc;border:1.5px solid #f0d900;color:#7a6600;display:flex;align-items:center;white-space:nowrap}
+.dark .kpill{background:#2b2502;border-color:#c4870d;color:#e3b341}
+
+/* Detail body */
+#dbody{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px 28px 80px;min-height:0}
+
+.sec-hdr{display:flex;align-items:center;gap:10px;margin:28px 0 12px}
+.sec-hdr:first-child{margin-top:0}
+.sec-lbl{font-size:11px;font-weight:800;color:#111;white-space:nowrap;letter-spacing:-.01em;text-transform:uppercase}
+.dark .sec-lbl{color:#c1c2c5}
+.sec-line{flex:1;height:1px;background:#e8e8e6}
+.dark .sec-line{background:#373a40}
+
+/* Props grid */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pcard{background:#fff;border:1px solid #e8e8e6;border-radius:8px;padding:11px 13px;transition:all .12s ease}
+.dark .pcard{background:#25262b;border-color:#373a40}
+.pcard:hover{border-color:#f0d900;box-shadow:0 2px 8px rgba(245,206,0,.12)}
+.pk{font-family:'Fira Code',monospace;font-size:9px;font-weight:500;letter-spacing:.1em;color:#aaa;text-transform:uppercase;margin-bottom:5px}
+.pv{font-family:'Fira Code',monospace;font-size:11px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.dark .pv{color:#c1c2c5}
+.pv.dm{color:#ccc;font-weight:400;font-style:italic}
+.dark .pv.dm{color:#5c5f66}
+
+/* Column table */
+.ctw{border:1px solid #e8e8e6;border-radius:8px;overflow:hidden;background:#fff}
+.dark .ctw{background:#25262b;border-color:#373a40}
+table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
+.ct thead tr{background:#f8f8f6;border-bottom:1px solid #e8e8e6}
+.dark .ct thead tr{background:#1a1b1e;border-color:#373a40}
+.ct th{padding:8px 12px;font-family:'Fira Code',monospace;font-size:9px;font-weight:600;letter-spacing:.1em;color:#aaa;text-transform:uppercase;text-align:left}
+.ct th:first-child{text-align:right}
+.ct td{padding:6px 12px;border-bottom:1px solid #f2f2f0;font-family:'Fira Code',monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;color:#333}
+.dark .ct td{border-color:#2c2e33;color:#909296}
+.ct tr:last-child td{border-bottom:none}
+.ct tbody tr:hover td{background:#fffdf0}
+.dark .ct tbody tr:hover td{background:#2c2e33}
+.c-n{color:#ccc;font-size:10px;text-align:right}
+.c-nm{color:#1d4ed8;font-weight:600}
+.dark .c-nm{color:#74c0fc}
+.c-ty{color:#059669}
+.dark .c-ty{color:#56d364}
+.c-y{color:#16a34a;font-size:10px}
+.c-no{color:#aaa;font-size:10px}
+.c-k{color:#b8980a;font-size:12px}
+
+/* Code block — dark terminal matching DuckDB docs */
+.cblock{border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.15);display:flex;flex-direction:column;min-height:0}
+.cbt{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#161b22;border-bottom:1px solid #30363d}
+.cbl{display:flex;align-items:center;gap:8px}
+.traf{display:flex;gap:5px}
+.tdot{width:10px;height:10px;border-radius:50%}
+.t-r{background:#ff5f57}.t-y{background:#febc2e}.t-g{background:#28c840}
+.clang{font-family:'Fira Code',monospace;font-size:9px;color:#555;letter-spacing:.1em;text-transform:uppercase}
+.cpbtn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 12px;border:1px solid #444;background:rgba(255,255,255,.08);border-radius:4px;font-family:'Fira Code',monospace;font-size:10px;color:#bbb;cursor:pointer;transition:all .12s}
+.cpbtn:hover{background:rgba(255,255,255,.18);color:#fff;border-color:#888}
+.cpbtn.ok{background:rgba(245,206,0,.2);color:#f5ce00;border-color:#f5ce00}
+.cscroll{overflow:auto;flex:1;min-height:200px;background:#0d1117}
+.cscroll::-webkit-scrollbar{width:5px;height:5px}
+.cscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:99px}
+.cscroll pre{padding:16px 18px;font-family:'Fira Code',monospace;font-size:12px;line-height:1.7;white-space:pre;tab-size:2;color:#c9d1d9;min-width:max-content;margin:0}
+/* SQL syntax — DuckDB docs palette */
+.t-kw{color:#79c0ff;font-weight:500}
+.t-str{color:#a5d6ff}
+.t-cmt{color:#6e7681;font-style:italic}
+.t-num{color:#f2cc60}
+.t-op{color:#e6edf3}
+.t-fn{color:#d2a8ff}
+.t-id{color:#ffa657}
+
+/* Notice */
+.notice{border:1.5px solid;border-radius:8px;padding:12px 15px;font-size:12px;line-height:1.65}
+.notice.warn{background:#fff7ed;border-color:#fcd34d;color:#b45309}
+.dark .notice.warn{background:#2a1a0a;border-color:#7a3e18;color:#e8704a}
+.notice.info{background:#fffdf0;border-color:#f0d900;color:#7a6600}
+.dark .notice.info{background:#1f1b00;border-color:#c4870d;color:#e3b341}
+.notice b{font-weight:700}
+
+/* Lineage */
+.lgbox{background:#fff;border:1px solid #e8e8e6;border-radius:8px;overflow:hidden}
+.dark .lgbox{background:#25262b;border-color:#373a40}
+.lgrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 15px}
+.lgrow+.lgrow{border-top:1px solid #f2f2f0}
+.dark .lgrow+.lgrow{border-color:#2c2e33}
+.lglbl{font-family:'Fira Code',monospace;font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#aaa;width:46px;flex-shrink:0}
+.lgarr{color:#b8980a;font-size:14px;flex-shrink:0}
+.lgchips{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+
+/* Chips — pill style */
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-family:'Fira Code',monospace;font-size:11px;border:1.5px solid #e8e8e6;background:#f8f8f6;color:#666;cursor:pointer;transition:all .12s ease;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dark .chip{background:#2c2e33;border-color:#373a40;color:#909296}
+.chip:hover{background:#fffdf0;border-color:#f0d900;color:#7a6600}
+.dark .chip:hover{background:#2b2502;border-color:#e3b341;color:#e3b341}
+.chip.wr{background:#fff7ed;border-color:#fcd34d;color:#b45309}
+.dark .chip.wr{background:#2a1a0a;border-color:#7a3e18;color:#e8704a}
+.chip.self{opacity:.3;cursor:default;pointer-events:none}
+.cdot{width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0;opacity:.7}
+
+.sum-block{font-family:'Fira Code',monospace;font-size:12px;line-height:2;white-space:pre-wrap;color:#444;background:#fff;padding:14px 16px;border:1px solid #e8e8e6;border-radius:8px}
+.dark .sum-block{background:#25262b;border-color:#373a40;color:#909296}
+
+/* Usage toggle button */
+.usage-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s ease;border:1.5px solid #e8e8e6;background:#fff;color:#666;letter-spacing:-.01em;user-select:none}
+.dark .usage-btn{background:#1a1a1a;border-color:#2a2a2a;color:#888}
+.usage-btn:hover{border-color:#f0d900;color:#7a6600;background:#fffdf0}
+.dark .usage-btn:hover{border-color:#5a4a00;color:#f5ce00;background:#1e1b00}
+.usage-btn.active{background:#fffdf0;border-color:#f0d900;color:#7a6600}
+.dark .usage-btn.active{background:#1e1b00;border-color:#5a4a00;color:#f5ce00}
+.usage-btn svg{transition:transform .2s ease;flex-shrink:0}
+.usage-btn.active svg{transform:rotate(180deg)}
+.usage-dot{width:6px;height:6px;border-radius:50%;background:#f5ce00;flex-shrink:0}
+
+/* Usage panel — slides open */
+.usage-panel{overflow:hidden;transition:max-height .25s ease,opacity .2s ease;max-height:0;opacity:0}
+.usage-panel.open{max-height:600px;opacity:1}
+.usage-inner{background:#fff;border:1px solid #e8e8e6;border-radius:8px;overflow:hidden;margin-top:8px}
+.dark .usage-inner{background:#25262b;border-color:#373a40}
+.usage-stats-grid{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid #f2f2f0}
+.dark .usage-stats-grid{border-color:#373a40}
+.usage-stat{padding:12px 14px;border-right:1px solid #f2f2f0}
+.dark .usage-stat{border-color:#2c2e33}
+.usage-stat:last-child{border-right:none}
+.usage-stat .pk{font-family:'Fira Code',monospace;font-size:9px;font-weight:500;letter-spacing:.1em;color:#aaa;text-transform:uppercase;margin-bottom:4px}
+.usage-stat .pv{font-family:'Fira Code',monospace;font-size:13px;font-weight:700;color:#111}
+.dark .usage-stat .pv{color:#c1c2c5}
+.usage-summary{padding:14px 16px;font-family:'Fira Code',monospace;font-size:11px;line-height:2;white-space:pre-wrap;color:#666;border-top:1px solid #f2f2f0}
+.dark .usage-summary{color:#5c5f66;border-color:#2c2e33}
+
+/* Constraint rows appended to col table */
+.ct-divider td{padding:6px 12px;background:#f8f8f6;font-family:'Fira Code',monospace;font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#aaa;border-bottom:1px solid #e8e8e6!important}
+.dark .ct-divider td{background:#111;border-color:#2a2a2a!important}
+.ct-con-type{font-weight:700;font-size:10px}
+.ct-con-name{color:#666;font-size:10px}
+.dark .ct-con-name{color:#888}
+
+/* ════════════════════════════════════════
+   STATUS BAR
+════════════════════════════════════════ */
+#sb{height:26px;background:#111;display:flex;align-items:center;padding:0 16px;flex-shrink:0;gap:10px}
+.dark #sb{background:#141517}
+.sbi{font-family:'Fira Code',monospace;font-size:10px;color:#444;display:flex;align-items:center;gap:5px}
+.sbdot{width:5px;height:5px;border-radius:50%;background:#f5ce00;box-shadow:0 0 5px rgba(245,206,0,.6);flex-shrink:0}
+.sbsep{width:1px;height:8px;background:#2a2a2a}
+.sbr{margin-left:auto}
+
+/* Upload overlay */
+#uov{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+#uov.on{display:flex;animation:fdin .15s ease}
+@keyframes fdin{from{opacity:0}to{opacity:1}}
+.ucard{background:#fff;border:1px solid #e8e8e6;border-radius:12px;padding:28px 36px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.2);min-width:250px}
+.dark .ucard{background:#1a1a1a;border-color:#2a2a2a}
+.usp{width:32px;height:32px;border-radius:50%;margin:0 auto 13px;border:2.5px solid #e8e8e6;border-top-color:#f5ce00;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.utitle{font-size:15px;font-weight:800;color:#111;margin-bottom:3px;letter-spacing:-.02em}
+.dark .utitle{color:#f2f2f0}
+.usub{font-family:'Fira Code',monospace;font-size:10px;color:#aaa}
+.upbar{height:2px;background:#e8e8e6;border-radius:99px;overflow:hidden;margin-top:14px}
+.dark .upbar{background:#2a2a2a}
+.upfill{height:100%;background:#f5ce00;width:0;transition:width .3s ease}
+
+/* Toast */
+#toast{position:fixed;bottom:20px;right:20px;background:#111;border:1px solid #2a2a2a;border-radius:8px;padding:9px 14px;font-size:12px;font-weight:600;color:#f2f2f0;box-shadow:0 4px 16px rgba(0,0,0,.3);transform:translateY(40px);opacity:0;transition:all .18s cubic-bezier(.22,1,.36,1);z-index:1000;display:flex;align-items:center;gap:7px;pointer-events:none;letter-spacing:-.01em}
+.dark #toast{background:#c1c2c5;color:#1a1b1e;border-color:#909296}
+#toast.on{transform:none;opacity:1}
+.tck{color:#f5ce00}
+.dark .tck{color:#c4870d}
+
+/* ── SP Data Flow panel ─────────────────────────────── */
+.flow-btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;transition:all .12s;border:1.5px solid #e0e0de;background:#fff;color:#666;letter-spacing:-.01em}
+.dark .flow-btn{background:#25262b;border-color:#373a40;color:#909296}
+.flow-btn:hover{border-color:#f5ce00;color:#7a6600;background:#fffdf0}
+.dark .flow-btn:hover{border-color:#c4870d;color:#e3b341;background:#2b2502}
+#flow-panel{display:none;flex-direction:column;height:100%;overflow:hidden;background:#ffffff;color-scheme:light}
+#flow-panel.vis{display:flex}
+#flow-canvas-wrap{flex:1;position:relative;overflow:hidden;cursor:default}
+#flow-canvas-wrap.panning{cursor:grabbing}
+#flow-canvas{width:100%;height:100%}
+.flow-toolbar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:#fff!important;border-bottom:1px solid #e8e8e6!important;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.06);color-scheme:light}
+.flow-toolbar-r{margin-left:auto;display:flex;align-items:center;gap:5px}
+.fzbtn{height:28px;min-width:28px;padding:0 9px;border-radius:6px;border:1px solid #dcdcdc;background:#fff;color:#444;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:500;transition:all .1s;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 0 0 transparent;letter-spacing:-.01em}
+.fzbtn:hover{background:#f5f5f5;border-color:#bbb;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.fzbtn:active{transform:scale(.97)}
+.fzbtn.active{background:#fffdf0;border-color:#c4870d;color:#7a5200;box-shadow:0 0 0 2px rgba(196,135,13,.15)}
+/* .dark .fzbtn — overridden by flow-panel light-theme */
+/* .dark .fzbtn:hover — overridden */
+.flow-toolbar .fzbtn.active{background:#fffdf0;border-color:#c4870d!important;color:#7a5200!important}
+.flow-legend{display:flex;align-items:center;gap:10px;font-family:'Fira Code',monospace;font-size:9px;color:#888!important;flex-shrink:0}
+.fl-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.node-detail-panel{position:absolute;top:10px;right:12px;background:#fff;border:1px solid #e1dfdd;border-radius:6px;width:240px;font-size:11px;z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.13),0 1px 4px rgba(0,0,0,.08);overflow:hidden;animation:slidedown .15s ease-out}
+.nd-header{padding:8px 10px 7px;border-bottom:1px solid #e1dfdd;display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.nd-header .nd-title{font-size:12px;font-weight:700;color:#201f1e;word-break:break-all;line-height:1.4;margin-bottom:4px}
+.nd-type-badge{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;letter-spacing:.04em;text-transform:uppercase}
+.nd-body{padding:8px 10px;font-size:11px;color:#605e5c;line-height:1.7;max-height:280px;overflow-y:auto}
+.node-detail-panel .nd-section{font-size:9px;font-weight:700;color:#a19f9d;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;margin-top:6px}
+.nd-pills{display:flex;flex-wrap:wrap;gap:3px 4px;margin-bottom:8px}
+.nd-pill{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10.5px;font-family:'Fira Code',monospace;line-height:1.6;cursor:pointer}
+.nd-pill:hover{opacity:.8}
+.nd-close{position:absolute;top:7px;right:7px;background:transparent;border:none;color:#aaa;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:3px}
+.nd-close:hover{color:#111;background:#f2f2f0}
+/* Tooltip */
+#flow-tip{position:fixed;z-index:9999;pointer-events:none;display:none;background:#1e293b;color:#f1f5f9;font-size:12px;font-family:'Fira Code',monospace;padding:5px 10px;border-radius:5px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);transition:opacity .1s}
+
+/* ── Schema three-dot menu ───────────────────────────────── */
+.s-menu-btn{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;border:none;background:transparent;cursor:pointer;color:#ccc;flex-shrink:0;font-size:14px;line-height:1;opacity:0;transition:opacity .15s}
+.dark .s-menu-btn{color:#484f58}
+.schema-row:hover .s-menu-btn{opacity:1}
+.s-menu-btn:hover{background:#f2f2f0;color:#555}
+.dark .s-menu-btn:hover{background:#2c2e33;color:#c1c2c5}
+.schema-menu{position:fixed;background:#fff;border:1px solid #e8e8e6;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:500;min-width:160px;padding:4px 0;display:none}
+.dark .schema-menu{background:#25262b;border-color:#373a40;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.schema-menu.open{display:block;animation:slidedown .1s ease}
+.sm-item{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12px;cursor:pointer;color:#333;transition:background .08s}
+.dark .sm-item{color:#c1c2c5}
+.sm-item:hover{background:#f8f8f6}
+.dark .sm-item:hover{background:#2c2e33}
+.sm-item svg{flex-shrink:0;color:#888}
+.dark .sm-item svg{color:#5c5f66}
+.sm-sep{height:1px;background:#f0f0ee;margin:3px 0}
+.dark .sm-sep{background:#373a40}
+
+.dbg-count{position:absolute;top:-4px;right:-4px;background:#f85149;color:#fff;font-size:8px;font-weight:700;border-radius:99px;padding:0 4px;min-width:14px;text-align:center;display:none}
+
+/* ── Copy object name button in header ─────────────────── */
+.oh-copy-btn{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px;border:none;background:transparent;cursor:pointer;color:#ccc;flex-shrink:0;transition:all .12s;padding:0;margin-left:4px}
+.oh-copy-btn:hover{background:#f2f2f0;color:#666}
+.dark .oh-copy-btn{color:#373a40}
+.dark .oh-copy-btn:hover{background:#2c2e33;color:#c1c2c5}
+.oh-copy-btn.ok{color:#059669}
+
+/* ── Top nav buttons (Home / About / Help) ─────────────────── */
+.nav-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:#555;transition:all .12s ease;white-space:nowrap;letter-spacing:-.01em}
+.dark .nav-btn{color:#909296}
+.nav-btn:hover{background:#f2f2f0;color:#111}
+.dark .nav-btn:hover{background:#2c2e33;color:#c1c2c5}
+.nav-btn.active{background:#fffdf0;color:#7a6600;font-weight:600}
+.dark .nav-btn.active{background:#2b2502;color:#e3b341}
+/* Upload button kept accessible but visually secondary */
+.upload-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;background:#f5ce00;color:#111;border:none;transition:all .12s ease;letter-spacing:-.01em;flex-shrink:0}
+.upload-btn:hover{background:#e8c200;transform:translateY(-1px)}
+.upload-btn:active{transform:scale(.97)}
+.dark .upload-btn{background:#e3b341;color:#111}
+/* Modal overlays for About/Help */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;align-items:center;justify-content:center;animation:fdin .15s ease}
+.modal-overlay.open{display:flex}
+.modal-card{background:#fff;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.2);max-width:480px;width:90%;padding:0;overflow:hidden;animation:springin .2s ease}
+.dark .modal-card{background:#1a1b1e;border:1px solid #373a40}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid #f0f0ee}
+.dark .modal-hdr{border-color:#2c2e33}
+.modal-title{font-size:15px;font-weight:800;color:#111;letter-spacing:-.03em}
+.dark .modal-title{color:#c1c2c5}
+.modal-close{width:26px;height:26px;border-radius:99px;border:none;background:transparent;cursor:pointer;color:#aaa;font-size:16px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:#f2f2f0;color:#111}
+.dark .modal-close:hover{background:#2c2e33;color:#c1c2c5}
+.modal-body{padding:20px 22px;font-size:13px;color:#555;line-height:1.7;max-height:60vh;overflow-y:auto}
+.dark .modal-body{color:#909296}
+.modal-body h3{font-size:12px;font-weight:700;color:#111;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}
+.dark .modal-body h3{color:#c1c2c5}
+.modal-body h3:first-child{margin-top:0}
+.modal-body code{font-family:'Fira Code',monospace;font-size:11px;background:#f2f2f0;padding:1px 5px;border-radius:3px;color:#555}
+.dark .modal-body code{background:#25262b;color:#909296}
+.modal-body ul{padding-left:18px;margin:4px 0}
+.modal-body li{margin:3px 0}
+.modal-body a{color:#b8980a;text-decoration:none}
+.modal-body a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="lbar"></div>
+<div id="uov">
+  <div class="ucard">
+    <div class="usp"></div>
+    <div class="utitle" id="u-title">Loading…</div>
+    <div class="usub" id="u-sub">Parsing metadata</div>
+    <div class="upbar"><div class="upfill" id="u-bar"></div></div>
+  </div>
+</div>
+<div id="app">
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <!-- Logo -->
+  <div class="logo">
+    <div class="logo-mark">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    </div>
+    <span class="logo-name">Redshift Lens</span>
+  </div>
+
+  <!-- Nav buttons: Home · About · Help -->
+  <nav style="display:flex;align-items:center;gap:2px;margin-left:8px;flex-shrink:0">
+    <button class="nav-btn active" id="nav-home" onclick="navHome()">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </button>
+    <button class="nav-btn" id="nav-about" onclick="openModal('about-modal')">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      About
+    </button>
+    <button class="nav-btn" id="nav-help" onclick="openModal('help-modal')">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Help
+    </button>
+  </nav>
+
+  <!-- Upload button (was Add File — kept functional, moved here) -->
+  <div style="margin-left:12px;flex-shrink:0;display:flex;align-items:center;gap:6px">
+    <button class="upload-btn" onclick="openFile()">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add File
+    </button>
+  </div>
+  <input type="file" id="fi" accept=".csv,.json" multiple style="display:none" onchange="handleFiles(this.files)">
+
+  <!-- Search — centred, shifted slightly right to balance nav buttons on left -->
+  <div style="position:absolute;left:55%;transform:translateX(-50%);width:280px">
+    <div class="search">
+      <svg class="search-ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="srch" placeholder="filter objects…" oninput="filterTree(this.value)">
+    </div>
+  </div>
+
+  <!-- Right actions -->
+  <div class="tb-r">
+    <a href="https://github.com" target="_blank" class="icon-btn" title="GitHub" style="text-decoration:none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+    </a>
+    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
+      <svg id="ico-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+      <svg id="ico-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="main">
+  <!-- LEFT -->
+  <div id="left">
+    <div id="left-header">
+      <span class="panel-lbl">Schema Explorer</span>
+      <span class="total-chip" id="tc" style="display:none">0</span>
+      <button id="dl-all-btn" onclick="downloadAllZip()" title="Download all scripts as ZIP" style="display:none;background:transparent;border:none;cursor:pointer;color:#aaa;padding:2px 4px;border-radius:4px;transition:color .12s" onmouseenter="this.style.color='#b8980a'" onmouseleave="this.style.color='#aaa'">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+    </div>
+    <div id="tree-scroll">
+      <div id="drop-hint">
+        <div class="dh-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <div class="dh-t">No data loaded</div>
+        <div class="dh-s">Click <b>Add File</b> to load<br>a JSON or CSV export<br>from Redshift Query Editor v2</div>
+      </div>
+      <div id="tree"></div>
+    </div>
+    <div id="rz"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="right">
+    <div id="error-banner">
+      <div class="eb-icon">✕</div>
+      <div class="eb-body">
+        <div class="eb-title" id="eb-title">Error loading file</div>
+        <div class="eb-msg" id="eb-msg"></div>
+        <div class="eb-hint" id="eb-hint"></div>
+      </div>
+      <button class="eb-close" onclick="hideError()">×</button>
+    </div>
+    <div id="warn-banner">
+      <div class="wb-icon">⚠</div>
+      <div class="wb-body">
+        <div class="wb-title" id="wb-title">Warning</div>
+        <div class="wb-msg" id="wb-msg"></div>
+        <div class="wb-hint" id="wb-hint"></div>
+      </div>
+      <button class="wb-close" onclick="hideWarn()">×</button>
+    </div>
+
+    <!-- WELCOME -->
+    <div id="welcome">
+      <div class="w-icon-wrap">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      </div>
+      <div class="w-brand">
+        <div class="w-title">Redshift Lens</div>
+        <div class="w-tagline">Explore · Create · Analyze</div>
+      </div>
+      <div class="w-desc">Load your Redshift metadata exports to explore schemas, trace data lineage, and inspect stored procedures.</div>
+      <button class="w-cta" onclick="openFile()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add File →
+      </button>
+      <div class="w-features">
+        <div class="w-feat">
+          <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+          <div class="w-feat-title">Schema Explorer</div>
+          <div class="w-feat-desc">Tables, views &amp; procs by schema</div>
+        </div>
+        <div class="w-feat">
+          <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="w-feat-title">Data Lineage</div>
+          <div class="w-feat-desc">READS → WRITES flow tracing</div>
+        </div>
+        <div class="w-feat">
+          <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+          <div class="w-feat-title">SQL Highlight</div>
+          <div class="w-feat-desc">Syntax-aware code viewer</div>
+        </div>
+        <div class="w-feat">
+          <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div>
+          <div class="w-feat-title">Multi-file</div>
+          <div class="w-feat-desc">Merge CSV + JSON schemas</div>
+        </div>
+        <div class="w-feat">
+          <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+          <div class="w-feat-title">Object Detail</div>
+          <div class="w-feat-desc">Columns, dist style, sort keys</div>
+        </div>
+        <div class="w-feat">
+          <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+          <div class="w-feat-title">Usage &amp; Grants</div>
+          <div class="w-feat-desc">Merged into each object view</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCRIPTS STATUS -->
+    <div id="scripts-status">
+      <div>
+        <div class="scripts-hd">Redshift Lens</div>
+        <div class="scripts-sub">Select an object in the tree to explore · Scripts status below</div>
+      </div>
+      <div class="scripts-grid" id="scripts-grid"></div>
+      <div class="scripts-tip">Missing scripts? Run the <code>.sql</code> files (<code>tdl_ddl_script</code>, <code>vw_ddl_script</code>, <code>sp_ddl_script</code>, <code>grant_script</code>) in Redshift Query Editor v2, export as JSON, and load here.</div>
+    </div>
+
+    <!-- DETAIL -->
+    <div id="det">
+      <div id="ohdr">
+        <div class="oh-stripe" id="oh-stripe"></div>
+        <div class="oh-l">
+          <span id="obj-badge" class="type-badge"></span>
+          <div class="oh-wrap">
+            <div id="obj-title" class="oh-nm"></div>
+            <div id="obj-meta" class="oh-m"></div>
+          </div>
+        </div>
+        <div class="oh-r" id="obj-pills"></div>
+        <button class="icon-btn" onclick="backToScripts()" title="Back to overview" style="margin-left:8px;flex-shrink:0">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+      <div id="dbody"></div>
+    </div>
+  </div>
+</div>
+
+
+    <!-- SP DATA FLOW PANEL -->
+    <div id="flow-panel">
+      <div class="flow-toolbar">
+        <button class="fzbtn" onclick="hideFlowPanel()" title="Back to object detail" style="flex-shrink:0">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span style="font-family:'Fira Code',monospace;font-size:11px;color:#333!important;font-weight:600;flex-shrink:0" id="flow-sp-name"></span>
+        <div class="flow-legend">
+          <span class="fl-dot" style="background:#0078d4"></span><span>source</span>
+          <span class="fl-dot" style="background:#ca5010"></span><span>temp</span>
+          <span class="fl-dot" style="background:#5c2d91"></span><span>CTE</span>
+          <span class="fl-dot" style="background:#107c10"></span><span>target</span>
+          <span class="fl-dot" style="background:#008272"></span><span>control</span>
+        </div>
+        <div class="flow-toolbar-r">
+          <button class="fzbtn" id="flow-fit" title="Fit all nodes to screen">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            Fit
+          </button>
+          <button class="fzbtn" id="flow-zoom-in" title="Zoom in">+</button>
+          <button class="fzbtn" id="flow-zoom-out" title="Zoom out">−</button>
+          <button class="fzbtn" id="flow-pan-btn" title="Pan mode — click to toggle, or hold Space">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M12 12v.01"/><path d="M3 12h18M12 3v18"/></svg>
+            Pan
+          </button>
+          <button class="fzbtn" id="flow-dir" title="Toggle layout direction">
+            <svg id="flow-dir-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17"/><polyline points="17 7 17 17"/></svg>
+            <span id="flow-dir-label">LR</span>
+          </button>
+          <button class="fzbtn" id="flow-export" title="Export full diagram as PNG">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            PNG
+          </button>
+          <span style="font-size:10px;color:#888;min-width:34px;text-align:right;font-variant-numeric:tabular-nums" id="flow-zoom-pct">100%</span>
+        </div>
+      </div>
+      <div id="flow-canvas-wrap">
+        <canvas id="flow-canvas"></canvas>
+        <div id="flow-node-detail" style="display:none" class="node-detail-panel"></div>
+      </div>
+    </div>
+
+
+    <div id="flow-tip"></div>
+    <!-- Schema context menu -->
+    <div id="schema-menu" class="schema-menu">
+      <div class="sm-item" id="sm-filter">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        Filter to schema
+      </div>
+      <div class="sm-item" id="sm-copy-name">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy schema name
+      </div>
+      <div class="sm-sep"></div>
+      <div class="sm-item" id="sm-expand">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+        Expand all types
+      </div>
+      <div class="sm-sep"></div>
+      <div class="sm-item" id="sm-download-schema">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download all scripts (.zip)
+      </div>
+    </div>
+
+
+  <!-- About Modal -->
+  <div id="about-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('about-modal')">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span class="modal-title">About Redshift Lens</span>
+        <button class="modal-close" onclick="closeModal('about-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <h3>What is Redshift Lens?</h3>
+        <p>Redshift Lens is a local metadata explorer for Amazon Redshift. Load your schema exports and instantly browse tables, views, materialized views, and stored procedures — with full DDL, data lineage, grants, and ownership information.</p>
+        <h3>Key Features</h3>
+        <ul>
+          <li>Schema tree with object counts per type</li>
+          <li>Full DDL viewer with syntax highlighting</li>
+          <li>ALTER OWNER and GRANT statements included in scripts</li>
+          <li>Data lineage (READS → WRITES) for procedures</li>
+          <li>Interactive SP data flow canvas</li>
+          <li>Download scripts as ZIP with subfolder structure</li>
+          <li>Dark / light theme</li>
+        </ul>
+        <h3>How to Use</h3>
+        <p>Run the 4 SQL scripts in Redshift Query Editor v2, export the results as JSON, then load them here using <strong>Add File</strong>. For auto-load on startup, place the JSON files in a <code>data/</code> folder next to <code>app.py</code>.</p>
+        <h3>Version</h3>
+        <p>Redshift Lens · Built with Flask + Vanilla JS · Runs locally on port 5000</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('help-modal')">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span class="modal-title">Help &amp; Quick Reference</span>
+        <button class="modal-close" onclick="closeModal('help-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <h3>Loading Data</h3>
+        <ul>
+          <li>Click <strong>Add File</strong> to load JSON exports from Redshift QEV2</li>
+          <li>Load files in any order — grants auto-merge into existing objects</li>
+          <li>Place files in <code>data/</code> next to <code>app.py</code> for auto-load on startup</li>
+        </ul>
+        <h3>Navigation</h3>
+        <ul>
+          <li>Click a schema to expand · click again to collapse</li>
+          <li>⋮ on any schema → filter, copy name, expand all, download ZIP</li>
+          <li>↓ icon in Schema Explorer header → download all scripts as ZIP</li>
+          <li>Use the search bar to filter by object name or schema</li>
+        </ul>
+        <h3>Object Detail Panel</h3>
+        <ul>
+          <li>Click any object in the tree to open its detail panel</li>
+          <li>Copy icon next to the object name copies <code>schema.name</code> to clipboard</li>
+          <li>↓.sql button downloads the full runnable script (DDL + owner + grants)</li>
+          <li>Copy button copies the SQL to clipboard</li>
+        </ul>
+        <h3>Data Flow Canvas (Procedures)</h3>
+        <ul>
+          <li>Click <strong>Data Flow</strong> card in Properties to open the canvas</li>
+          <li>Drag nodes to reposition · scroll to zoom · Space or Pan to pan</li>
+          <li>Drag on empty space for rubber-band multi-select</li>
+          <li>LR / TB toggle switches layout direction</li>
+          <li>↓ PNG exports the full diagram</li>
+        </ul>
+        <h3>Keyboard Shortcuts</h3>
+        <ul>
+          <li><code>Space</code> — hold to pan the data flow canvas</li>
+          <li><code>Ctrl+`</code> — toggle browser debug console logs</li>
+          <li><code>Esc</code> — close modals</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<!-- STATUS BAR -->
+<div id="sb">
+  <span class="sbi"><span class="sbdot"></span>Ready</span>
+  <span class="sbsep"></span>
+  <span class="sbi" id="sb-obj">0 objects</span>
+  <span class="sbsep" id="sb-sep2" style="display:none"></span>
+  <span class="sbi" id="sb-sch" style="display:none"></span>
+  <div class="sbr"><span class="sbi" id="sb-f"></span></div>
+</div>
+
+  <!-- debug panel removed -->
+</div>
+
+<div id="toast">
+  <svg class="tck" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+'use strict';
+
+// ── Global application state ──────────────────────────────────────────────────
+// rows     — flat array of ALL parsed object dicts from every loaded file.
+//            Each dict: { schema_name, object_name, object_type, owner,
+//              dist_style, dist_key, sort_keys, approx_row_count, size_mb,
+//              definition, refs (lineage sources), writes (lineage targets) }
+// tree     — nested index built by buildTree(): { schema → { type → [rows] } }
+//            Used only by renderTree() to produce left-panel DOM. Rebuilt from
+//            scratch whenever files are loaded or cleared.
+// files    — list of filenames loaded so far. Shown in toolbar chip + status bar.
+// activeId — composite key of the currently selected tree row: "schema||type||name"
+//            Stored so the .sel highlight can be re-applied after renderTree()
+//            re-runs on search filter changes.
+// isDark   — current light/dark theme state; toggled by toggleTheme().
+let rows=[],tree={},files=[],activeId=null,isDark=false;
+
+// ── Object type → accent colour ───────────────────────────────────────────────
+// Used for: left-border stripe on selected .obj-row, lineage self-chip dot,
+// and the coloured stripe in the detail panel header (#oh-stripe).
+// Must stay in sync with the tp-* and tb-* CSS classes defined in <style>.
+const COLOR={
+  TABLE:'#1d4ed8',VIEW:'#059669','MATERIALIZED VIEW':'#7c3aed',
+  PROCEDURE:'#c2410c',FUNCTION:'#7e22ce','EXTERNAL TABLE':'#059669',
+  CONSTRAINT:'#4c1d95','TABLE GRANT':'#92400e','COLUMN GRANT':'#92400e',
+  'SCHEMA GRANT':'#92400e',SCHEMA:'#374151',DEPENDENCY:'#991b1b',USAGE_STATS:'#78350f'
+};
+
+// ── Object type → CSS class for tree type-pill label ─────────────────────────
+// Maps each type string to a tp-* CSS class that sets pill background + text colour.
+const TPILL={
+  TABLE:'tp-TABLE',VIEW:'tp-VIEW','MATERIALIZED VIEW':'tp-MV',
+  PROCEDURE:'tp-PROC',FUNCTION:'tp-FUNC','EXTERNAL TABLE':'tp-EXT',
+  CONSTRAINT:'tp-CON','TABLE GRANT':'tp-GRNT','COLUMN GRANT':'tp-GRNT',
+  'SCHEMA GRANT':'tp-GRNT',SCHEMA:'tp-SCH',DEPENDENCY:'tp-DEP',USAGE_STATS:'tp-USE'
+};
+
+// ── Display order of object types within each schema in the tree ──────────────
+// Types not listed here are appended at the end in alphabetical order.
+const ORDER=[
+  'TABLE','EXTERNAL TABLE','VIEW','MATERIALIZED VIEW','PROCEDURE','FUNCTION',
+  'SCHEMA','CONSTRAINT','TABLE GRANT','COLUMN GRANT','SCHEMA GRANT','DEPENDENCY','USAGE_STATS'
+];
+
+// ── Types shown as clickable rows in the left schema tree ─────────────────────
+// Constraints, grants, dependencies, and usage stats are intentionally hidden
+// from the tree. They surface inline inside each object's detail panel where
+// they are contextually relevant. This keeps the tree focused and scannable.
+const TREE_TYPES=new Set(['TABLE','EXTERNAL TABLE','VIEW','MATERIALIZED VIEW','PROCEDURE','FUNCTION']);
+
+// ── Object type → CSS class for detail panel header badge pill ───────────────
+const BADGE={
+  TABLE:'tb-TABLE',VIEW:'tb-VIEW','MATERIALIZED VIEW':'tb-MV',
+  PROCEDURE:'tb-PROC',FUNCTION:'tb-FUNC','EXTERNAL TABLE':'tb-EXT',
+  CONSTRAINT:'tb-CON','TABLE GRANT':'tb-GRNT','COLUMN GRANT':'tb-GRNT',
+  'SCHEMA GRANT':'tb-GRNT',SCHEMA:'tb-SCH',DEPENDENCY:'tb-DEP',USAGE_STATS:'tb-USE'
+};
+
+// ── Expected export files and their object types ──────────────────────────────
+// Drives the scripts-status panel shown after the first file is loaded.
+// Each entry describes one expected metadata_query.sql output file:
+//   id    — two-digit script number shown in the panel
+//   name  — filename prefix (without .json extension)
+//   desc  — human-readable description shown in the status card
+//   types — object types this file produces; used to detect loaded/missing state
+const SCRIPT_META=[
+  {id:'01',name:'tdl_ddl_script',  desc:'Full TABLE DDL — all columns, distkeys, sortkeys', types:['TABLE','EXTERNAL TABLE']},
+  {id:'02',name:'vw_ddl_script',   desc:'Full VIEW & MATERIALIZED VIEW DDL via pg_get_viewdef', types:['VIEW','MATERIALIZED VIEW']},
+  {id:'03',name:'sp_ddl_script',   desc:'Full PROCEDURE & FUNCTION DDL — up to 300k chars', types:['PROCEDURE','FUNCTION']},
+  {id:'04',name:'grant_script',    desc:'All GRANT statements — table, view, schema, proc', types:['GRANT']},
+];
+
+// ── Theme toggle ──────────────────────────────────────────────────────────────
+// Adds/removes the 'dark' class on <body>. All dark-mode overrides in CSS are
+// scoped to `.dark selector` so a single class change switches everything.
+function toggleTheme(){
+  isDark=!isDark;
+  document.body.classList.toggle('dark',isDark);
+  // Light mode: show moon (clicking will go dark)
+  // Dark mode:  show sun  (clicking will go light)
+  g('ico-moon').style.display=isDark?'none':'';  // moon visible in light mode
+  g('ico-sun').style.display=isDark?'':'none';   // sun  visible in dark  mode
+}
+
+// ── Toast notification ─────────────────────────────────────────────────────────
+// Shows a small bottom-right message for 2.6 s, then fades out.
+// Used for brief confirmations: "Loaded file — 1240 objects", "Cleared", etc.
+let _tt; // timeout handle stored outside toast() so it can be cancelled on repeat calls
+function toast(m){
+  const el=g('toast');
+  g('toast-msg').textContent=m;
+  el.classList.add('on');
+  clearTimeout(_tt);
+  _tt=setTimeout(()=>el.classList.remove('on'),2600);
+}
+
+// ── Progress bar ──────────────────────────────────────────────────────────────
+// Thin yellow 2px bar at the very top of the viewport, visible during uploads.
+// lbOn()  → animates to 75% (indeterminate "in progress" feel)
+// lbOff() → snaps to 100% then fades out with a short delay
+function lbOn(){g('lbar').className='on';}
+function lbOff(){const b=g('lbar');b.className='done';setTimeout(()=>b.className='',400);}
+
+// ── Full-screen upload overlay ─────────────────────────────────────────────────
+// Blurred backdrop + spinner card shown while files are being sent + parsed.
+// showOv(title, subtitle, pct) — pct 0–100 fills the progress bar inside the card
+// hideOv()                     — snaps bar to 100% first for a clean "done" feel,
+//                                then hides the overlay after 320ms
+function showOv(t,s,p){g('u-title').textContent=t;g('u-sub').textContent=s||'';g('u-bar').style.width=(p||0)+'%';g('uov').classList.add('on');}
+function hideOv(){g('u-bar').style.width='100%';setTimeout(()=>{g('uov').classList.remove('on');g('u-bar').style.width='0%';},320);}
+
+// ── Error / warning banners ────────────────────────────────────────────────────
+// Red banner (#error-banner)   — file load failed completely (ParseError, etc.)
+// Yellow banner (#warn-banner) — file loaded but with non-fatal issues
+//                                (e.g. no core objects yet; supplementary file only)
+function showError(title,msg,hint){g('eb-title').textContent=title||'Error';g('eb-msg').textContent=msg||'';g('eb-hint').textContent=hint||'';g('error-banner').classList.add('visible');}
+function hideError(){g('error-banner').classList.remove('visible');}
+function showWarn(title,msg,hint){g('wb-title').textContent=title||'Warning';g('wb-msg').textContent=msg||'';g('wb-hint').textContent=hint||'';g('warn-banner').classList.add('visible');}
+function hideWarn(){g('warn-banner').classList.remove('visible');}
+
+// ── File picker trigger ────────────────────────────────────────────────────────
+// The real <input type="file"> is hidden (display:none). Toolbar buttons and the
+// welcome CTA call openFile() to programmatically trigger the browser's file
+// picker, then handleFiles() is called via the input's onchange handler.
+function openFile(){g('fi').click();}
+
+// ── File upload handler ────────────────────────────────────────────────────────
+// Called by the hidden <input type="file"> onchange handler.
+// Uploads all selected files in parallel using Promise.all, accumulates rows,
+// then builds the tree and updates the UI once all requests settle.
+function handleFiles(fl){
+  if(!fl.length)return;
+  const arr=Array.from(fl);
+  const lbl=arr.length===1?arr[0].name:arr.length+' files';
+
+  showOv('Loading '+lbl,'Sending to parser…',5);
+  lbOn();hideError();hideWarn();
+
+  let done=0,errCount=0,newRows=0,errs=[],grantWarn=null;
+
+  // Upload all files in parallel — one fetch per file
+  Promise.all(arr.map(f=>{
+    const fd=new FormData();
+    fd.append('file',f);
+    // Pass the extension so the server can skip auto-detection (minor perf win)
+    fd.append('ext',f.name.split('.').pop().toLowerCase());
+
+    return fetch('/upload',{method:'POST',body:fd})
+      .then(r=>r.json())
+      .then(d=>{
+        done++;
+        // Update overlay progress (5% base + up to 80% for file processing)
+        showOv('Loading '+lbl,
+               'Processed '+done+'/'+arr.length+' file'+(arr.length>1?'s':'')+'\u2026',
+               5+Math.round((done/arr.length)*80));
+
+        if(d.error){
+          errCount++;
+          errs.push({file:f.name,error:d.error,hint:d.hint||'',code:d.code||'ERROR'});
+          dbg(`✗ ${f.name}: ${d.error} [${d.code||'ERR'}]`,'error');
+          return;
+        }
+
+        // Merge rows: add new ones, UPDATE existing ones (grants/owner may have changed)
+        const existingIdx={};
+        rows.forEach((r,i)=>{ existingIdx[r.schema_name+'||'+r.object_name]=i; });
+        let updatedCount=0;
+        const freshRows=[];
+
+        if(d.force_update){
+          // Grant file: server returns ALL objects enriched with grants.
+          // Replace every existing row that now has grants or owner info.
+          (d.rows||[]).forEach(r=>{
+            const key=r.schema_name+'||'+r.object_name;
+            if(key in existingIdx){
+              rows[existingIdx[key]]=r;  // full replacement — picks up grants + owner
+              updatedCount++;
+            } else {
+              freshRows.push(r);
+            }
+          });
+        } else {
+          (d.rows||[]).forEach(r=>{
+            const key=r.schema_name+'||'+r.object_name;
+            if(key in existingIdx){
+              // Update if enriched with new grants or owner
+              const old=rows[existingIdx[key]];
+              const hasNewGrants = (r.definition||'').includes('-- Grants') && !(old.definition||'').includes('-- Grants');
+              const hasNewOwner  = r.owner && !old.owner;
+              if(hasNewGrants||hasNewOwner){
+                rows[existingIdx[key]]=Object.assign({},old,r);
+                updatedCount++;
+              }
+            } else {
+              freshRows.push(r);
+            }
+          });
+        }
+
+        rows=rows.concat(freshRows);
+        files.push(f.name);
+        newRows+=freshRows.length;
+        dbg(`✓ ${f.name} — ${freshRows.length} new, ${updatedCount} updated, total=${rows.length}`,'ok');
+
+        (d.warnings||[]).forEach(w=>{
+          if(w.code==='GRANTS_LOADED') grantWarn=w;
+          else if(w.code==='NO_CORE_OBJECTS')
+            showWarn('\u26A0  Script 01 not loaded',w.message,w.hint);
+          else
+            showWarn(w.code,w.message,w.hint);
+          dbg(`⚠ warning [${w.code}]: ${w.message}`,'warn');
+        });
+      })
+      .catch(e=>{
+        // Network-level failure (server unreachable, CORS, etc.)
+        errCount++;
+        errs.push({file:f.name,error:'Network error: '+e.message,hint:'Check your connection.',code:'NETWORK_ERROR'});
+      });
+  })).then(()=>{
+    // All fetches have settled (resolved or rejected)
+
+    if(errCount>0&&rows.length===0){
+      // Every file failed and we have nothing to show — display red error banner
+      lbOff();hideOv();
+      const e=errs[0];
+      showError(
+        errCount===1?`Cannot load "${e.file}"`:`${errCount}/${arr.length} files failed`,
+        e.error,e.hint
+      );
+      return;
+    }
+
+    if(errCount>0){
+      // Some files failed but we have at least some data — show warning instead
+      const e=errs[0];
+      showWarn(`${errCount} file${errCount>1?'s':''} failed`,e.error,e.hint);
+    }
+
+    // Build the tree index and render the UI.
+    // The 120ms setTimeout gives the browser a chance to paint the overlay
+    // progress bar at 95% before the (potentially slow) DOM build begins.
+    showOv('Building tree\u2026','Organising '+rows.length+' objects',95);
+    setTimeout(()=>{
+      buildTree();
+      renderTree(g('srch').value||'');
+      updateSB();
+      updateScripts();
+      lbOff();
+      hideOv();
+      // If an object detail is open, refresh it so grants/owner show immediately
+      if(activeId){
+        const parts=activeId.split('||');
+        const refreshRow=rows.find(r=>r.schema_name===parts[0]&&r.object_name===parts[2]);
+        if(refreshRow)renderDetail(refreshRow);
+      }
+      if(rows.length>0){
+        if(grantWarn){
+          toast(grantWarn.message);
+        } else {
+          toast(arr.length===1
+            ?`Loaded ${arr[0].name} \u2014 ${newRows} objects`
+            :`${arr.length-errCount} files \u2014 ${newRows} objects`);
+        }
+      }
+    },120);
+  });
+
+  // Reset the file input so selecting the same file again fires onchange
+  g('fi').value='';
+  // Fetch store stats so grant status shows correctly in scripts panel
+  fetch('/api/ddl-stats').then(r=>r.json()).then(s=>{window._ddlStats=s;}).catch(()=>{});
+}
+
+// ── Back to scripts overview ───────────────────────────────────────────────────
+function backToScripts(){
+  g('det').classList.remove('vis');
+  g('det').style.display='none';
+  document.querySelectorAll('.obj-row.sel').forEach(e=>e.classList.remove('sel'));
+  activeId=null;
+  g('welcome').style.display='none';
+  g('scripts-status').style.display='flex';
+}
+
+// ── Clear all loaded data ──────────────────────────────────────────────────────
+// Resets all global state and restores the welcome screen.
+// Data lives only in browser memory so there is nothing to persist or delete.
+// ── Debug / Logging ─────────────────────────────────────────────────────────────
+const _dbgLog=[];let _dbgErrors=0;
+// Debug logging — browser console only (no UI panel)
+// Usage: dbg('message') or dbg('message','warn'/'error'/'ok')
+function dbg(msg,level='info'){
+  const ts=new Date().toTimeString().slice(0,8);
+  const m=typeof msg==='object'?JSON.stringify(msg):String(msg);
+  const fn={info:console.log,warn:console.warn,error:console.error,ok:console.log}[level]||console.log;
+  fn(`[Lens ${ts}] [${level.toUpperCase()}] ${m}`);
+}
+// Intercept fetch for logging
+const _origFetch=window.fetch;
+window.fetch=function(...args){
+  const url=typeof args[0]==='string'?args[0]:(args[0]&&args[0].url)||'fetch';
+  const method=(args[1]&&args[1].method)||'GET';
+  dbg(`${method} ${url}`,'info');
+  return _origFetch.apply(this,args).then(r=>{
+    if(!r.ok)dbg(`✗ ${r.status} ${url}`,'error');
+    else dbg(`✓ ${r.status} ${url}`,'ok');
+    return r;
+  }).catch(err=>{dbg(`✗ ${url}: ${err.message}`,'error');throw err;});
+};
+
+function clearAll(){
+  rows=[];tree={};files=[];activeId=null;
+  g('tree').innerHTML='';
+  g('drop-hint').style.display='';
+  g('welcome').style.display='';
+  g('scripts-status').style.display='none';
+  g('det').classList.remove('vis');
+  g('det').style.display='none';
+  g('tc').style.display='none';
+  // fchip removed
+  hideError();hideWarn();
+  updateSB();
+  toast('Cleared');
+}
+
+// ── Build tree index ───────────────────────────────────────────────────────────
+// Converts the flat `rows` array into the nested `tree` object:
+//   tree = { "target": { "TABLE": [row, row, ...], "PROCEDURE": [...] }, ... }
+// This runs on every file load. renderTree() reads from `tree` to build DOM.
+function buildTree(){
+  tree={};
+  rows.forEach(r=>{
+    const s=r.schema_name||'(unknown)';
+    const t=(r.object_type||'UNKNOWN').toUpperCase().trim();
+    if(!tree[s])tree[s]={};
+    if(!tree[s][t])tree[s][t]=[];
+    tree[s][t].push(r);
+  });
+}
+
+// ── Render schema tree ─────────────────────────────────────────────────────────
+// Builds the entire left-panel DOM from the `tree` index.
+// ft = current filter text (empty string = show all).
+// Called on every file load and on every keypress in the search box.
+//
+// Structure produced per schema:
+//   .schema-block
+//     .schema-row  (click to expand/collapse)
+//       .type-row  (one per object type, e.g. TABLE)
+//         .obj-row (one per object, e.g. case_details)
+function renderTree(ft){
+  ft=ft.toLowerCase().trim();
+  const c=g('tree');
+  c.innerHTML='';
+  g('drop-hint').style.display=rows.length?'none':'';
+  let total=0;
+
+  Object.keys(tree).sort().forEach(schema=>{
+    const types=tree[schema];
+    // Only include types that belong in the tree (excludes CONSTRAINT, GRANT, etc.)
+    const sorted=ORDER.filter(t=>types[t]&&TREE_TYPES.has(t));
+    const entries=[];
+
+    // Apply search filter: keep type groups that have at least one matching object
+    sorted.forEach(ot=>{
+      const m=types[ot].filter(r=>
+        !ft||
+        r.object_name.toLowerCase().includes(ft)||
+        schema.toLowerCase().includes(ft)
+      );
+      if(m.length)entries.push({ot,m});
+    });
+
+    const cnt=entries.reduce((a,e)=>a+e.m.length,0);
+    // Hide schema entirely if search is active and nothing matched
+    if(!cnt&&ft)return;
+
+    // Schema count badge always shows ALL core objects (not search-filtered count)
+    // so the number doesn't jump around while the user types
+    const totalInSchema=ORDER
+      .filter(t=>types[t]&&TREE_TYPES.has(t))
+      .reduce((a,t)=>a+(types[t]||[]).length,0);
+    if(!totalInSchema)return;
+
+    total+=cnt||totalInSchema;
+
+    // ── Schema row (top-level collapsible) ────────────────────────────────────
+    const blk=div('schema-block');
+    const sr=div('schema-row');
+    const sc=div('s-caret');sc.textContent='▶';
+    const sn=div('s-name');sn.textContent=schema;sn.title=schema;
+    const sk=div('s-count');sk.textContent=totalInSchema;
+    // Three-dot menu button
+    const smb=document.createElement('button');smb.className='s-menu-btn';
+    smb.innerHTML='⋮';smb.title='Schema options';
+    smb.addEventListener('click',e=>{e.stopPropagation();openSchemaMenu(e,schema,totalInSchema);});
+    sr.append(sc,sn,sk,smb);
+    const body=div('');body.style.display='none';
+
+    sr.addEventListener('click',()=>{
+      const o=body.style.display!=='none';
+      body.style.display=o?'none':'';
+      sc.classList.toggle('open',!o);
+      sr.classList.toggle('s-open',!o);
+    });
+    blk.appendChild(sr);
+
+    // ── Type groups (TABLE, VIEW, PROCEDURE, etc.) ────────────────────────────
+    entries.forEach(({ot,m})=>{
+      const tg=div('');
+      const tr=div('type-row');
+      const tc2=div('t-caret');tc2.textContent='▶';
+      const pill=div('t-pill '+(TPILL[ot]||'tp-SCH'));pill.textContent=ot;
+      const tct=div('t-count');tct.textContent=m.length;
+      tr.append(tc2,pill,tct);
+      const ol=div('');ol.style.display='none';
+
+      tr.addEventListener('click',()=>{
+        const o=ol.style.display!=='none';
+        ol.style.display=o?'none':'';
+        tc2.classList.toggle('open',!o);
+      });
+
+      // ── Individual object rows ─────────────────────────────────────────────
+      // Objects are sorted alphabetically within each type group.
+      // The composite id "schema||type||name" is used as a stable key for
+      // selection state (activeId) and CSS.escape() lookups.
+      m.sort((a,b)=>a.object_name.localeCompare(b.object_name)).forEach(row=>{
+        const id=`${schema}||${ot}||${row.object_name}`;
+        const or=div('obj-row');or.dataset.id=id;
+        if(id===activeId)or.classList.add('sel'); // restore selection after re-render
+
+        const od=div('obj-dot');od.style.background=COLOR[ot]||'#aaa';
+        const on=div('obj-lbl');on.textContent=row.object_name;on.title=row.object_name;
+        or.append(od,on);
+        or.addEventListener('click',e=>{e.stopPropagation();selObj(id,row);});
+        ol.appendChild(or);
+      });
+
+      tg.append(tr,ol);body.appendChild(tg);
+    });
+
+    blk.appendChild(body);c.appendChild(blk);
+  });
+
+  // Update the total-objects chip in the left panel header
+  const tc=g('tc');
+  if(total>0){tc.style.display='';tc.textContent=total;}
+  else tc.style.display='none';
+  const dlBtn=g('dl-all-btn');
+  if(dlBtn)dlBtn.style.display=rows.length>0?'':'none';
+}
+
+// ── Search filter ──────────────────────────────────────────────────────────────
+// Called on every keypress in the search input. Simply re-renders the tree with
+// the new filter text. renderTree() handles the filtering logic.
+function filterTree(v){renderTree(v);}
+
+// ── Object selection ───────────────────────────────────────────────────────────
+// Marks the clicked row as selected (.sel) and renders the detail panel.
+// CSS.escape() handles object names with special characters (dots, spaces, etc.)
+function selObj(id,row){
+  document.querySelectorAll('.obj-row.sel').forEach(e=>e.classList.remove('sel'));
+  const el=document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if(el)el.classList.add('sel');
+  activeId=id;
+  // Update nav — no button is "active" when browsing objects
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  renderDetail(row);
+}
+
+// ── Navigate to a referenced object ───────────────────────────────────────────
+// Called when a lineage chip is clicked. Extracts the table name (last part of
+// "schema.table"), finds the matching tree row by data-id suffix, scrolls to it,
+// and programmatically clicks it to open the detail panel.
+// Shows a toast if the object is not found (e.g. it lives in an unloaded schema).
+function navTo(name){
+  const part=name.split('.').pop();
+  const el=document.querySelector(`.obj-row[data-id$="||${part}"]`);
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.click();}
+  else toast(`"${name}" not found`);
+}
+
+// ── Render detail panel ────────────────────────────────────────────────────────
+// Populates the right panel with the selected object's properties, definition,
+// lineage, usage stats, grants, constraints, and dependencies.
+// The detail content is built entirely in JS — no templates or innerHTML
+// on untrusted data (all user-visible text goes through esc() or textContent).
+function renderDetail(row){
+  g('welcome').style.display='none';
+  g('scripts-status').style.display='none';
+  g('det').classList.add('vis');
+  g('det').style.display='flex'; // triggers the slidein animation via CSS
+
+  const ot=(row.object_type||'').toUpperCase().trim();
+
+  // Colour the left stripe to match the object type
+  const stripe=g('oh-stripe');
+  if(stripe)stripe.style.background=COLOR[ot]||'#f5ce00';
+
+  // Set the type badge pill (TABLE / VIEW / PROCEDURE etc.)
+  const badge=g('obj-badge');
+  badge.textContent=ot;
+  badge.className='type-badge '+(BADGE[ot]||'');
+
+  g('obj-title').textContent=row.object_name||'';
+  g('obj-title').title=row.object_name||'';
+  // Copy qualified name button — placed in oh-r (right side), never inside oh-wrap
+  let _cpBtn=document.getElementById('oh-copy-name-btn');
+  if(!_cpBtn){
+    _cpBtn=document.createElement('button');
+    _cpBtn.id='oh-copy-name-btn';_cpBtn.className='oh-copy-btn';
+    _cpBtn.title='Copy schema.name to clipboard';
+    _cpBtn.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+    // Prepend to pills (oh-r), not inside oh-wrap
+    const pills=document.getElementById('obj-pills');
+    if(pills)pills.prepend(_cpBtn);
+  }
+  _cpBtn.onclick=()=>{
+    const qname=(row.schema_name||'')+'.'+( row.object_name||'');
+    // Clipboard API fallback — works on file:// and http://
+    const copyText=(txt)=>{
+      if(navigator.clipboard&&window.isSecureContext){
+        return navigator.clipboard.writeText(txt);
+      }
+      const ta=document.createElement('textarea');ta.value=txt;
+      ta.style.cssText='position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');}catch(e){}
+      document.body.removeChild(ta);return Promise.resolve();
+    };
+    copyText(qname).then(()=>{
+      _cpBtn.classList.add('ok');
+      _cpBtn.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      setTimeout(()=>{_cpBtn.classList.remove('ok');_cpBtn.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';},1800);
+    }).catch(()=>toast('Copied: '+qname));
+  };
+  // Parse owner from DDL if row.owner is empty
+  const _ddlOwner=(()=>{
+    const defn=row.definition||'';
+    const m=defn.match(/ALTER\s+(?:TABLE|VIEW|MATERIALIZED\s+VIEW)\s+\S+\s+owner\s+to\s+(\S+)/i)||
+            defn.match(/ALTER\s+PROCEDURE\s+\S+.*?owner\s+to\s+(\S+)/i)||
+            defn.match(/owner\s+to\s+(\S+)/i);
+    return m?m[1].replace(/;$/,'').replace(/"/g,''):'';
+  })();
+  const _owner=row.owner||_ddlOwner||'—';
+  g('obj-meta').textContent=`${row.schema_name||''} · ${ot} · owner: ${_owner}`;
+
+  // Key-value pills in the header
+  const pills=g('obj-pills');pills.innerHTML='';
+  if(row.size_mb)          addPill(pills,row.size_mb+' MB');
+  if(row.approx_row_count) addPill(pills,'≈ '+fmt(row.approx_row_count)+' rows');
+  if(row.dist_style)       addPill(pills,row.dist_style);
+
+
+
+  // Clear previous detail content and delegate to the appropriate renderer
+  const body=g('dbody');body.innerHTML='';
+  if(ot==='TABLE'||ot==='EXTERNAL TABLE')          rTable(body,row);
+  else if(ot==='VIEW'||ot==='MATERIALIZED VIEW')   rView(body,row);
+  else if(ot==='PROCEDURE'||ot==='FUNCTION')       rProc(body,row);
+  else if(ot==='CONSTRAINT')                       rConstraint(body,row);
+  else if(ot==='TABLE GRANT'||ot==='COLUMN GRANT'||ot==='SCHEMA GRANT') rGrant(body,row);
+  else if(ot==='SCHEMA')                           rSchema(body,row);
+  else if(ot==='DEPENDENCY')                       rDep(body,row);
+  else if(ot==='USAGE_STATS')                      rUsage(body,row);
+  else                                             rGeneric(body,row);
+}
+
+// ── ZIP helpers ─────────────────────────────────────────────────────────────
+// Type → subfolder name mapping
+const ZIP_FOLDER={
+  'TABLE':'tables',
+  'EXTERNAL TABLE':'tables',
+  'VIEW':'views',
+  'MATERIALIZED VIEW':'materialized_views',
+  'PROCEDURE':'stored_procedures',
+  'FUNCTION':'functions',
+};
+function _zipFolderFor(obj_type){
+  return ZIP_FOLDER[(obj_type||'').toUpperCase().trim()] || 'other';
+}
+
+// Build ZIP entries from a list of rows, organised into subfolders by type
+// Returns array of {path, content} objects
+function _buildZipEntries(schemaRows, schemaName){
+  const CORE=new Set(Object.keys(ZIP_FOLDER));
+  return schemaRows
+    .filter(r=>r.definition && CORE.has((r.object_type||'').toUpperCase().trim()))
+    .map(r=>({
+      path: schemaName + '/' + _zipFolderFor(r.object_type) + '/' + r.object_name + '.sql',
+      content: r.definition
+    }));
+}
+
+// ── Modal system ─────────────────────────────────────────────────────────────
+function openModal(id){
+  const m=document.getElementById(id);
+  if(m)m.classList.add('open');
+}
+function closeModal(id){
+  const m=document.getElementById(id);
+  if(m)m.classList.remove('open');
+}
+// Close modals on Escape
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
+  }
+});
+
+// ── Nav Home ─────────────────────────────────────────────────────────────────
+function navHome(){
+  // Reset to welcome / scripts status screen
+  g('det').classList.remove('vis');g('det').style.display='none';
+  if(rows.length>0){
+    g('scripts-status').style.display='flex';
+    g('welcome').style.display='none';
+  } else {
+    g('welcome').style.display='';
+    g('scripts-status').style.display='none';
+  }
+  // Clear active selection
+  document.querySelectorAll('.obj-row.sel').forEach(e=>e.classList.remove('sel'));
+  activeId=null;
+  // Update nav button state
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const nb=document.getElementById('nav-home');if(nb)nb.classList.add('active');
+}
+
+async function downloadSchemaZip(schema){
+  toast('Preparing ' + schema + '…');
+  const schemaRows = rows.filter(r=>r.schema_name===schema);
+  const entries = _buildZipEntries(schemaRows, schema);
+  if(!entries.length){toast('No DDL found in '+schema);return;}
+  const blob = await _buildZip(entries);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=schema+'_scripts.zip';a.click();
+  URL.revokeObjectURL(a.href);
+  dbg('Schema ZIP: '+schema+' ('+entries.length+' files)','ok');
+  toast('Downloaded '+schema+'_scripts.zip — '+entries.length+' files');
+}
+
+// ── Download ALL schemas ZIP ─────────────────────────────────────────────────
+async function downloadAllZip(){
+  if(!rows.length){toast('No data loaded');return;}
+  toast('Building full warehouse ZIP…');
+  const allEntries=[];
+  const schemas=[...new Set(rows.map(r=>r.schema_name))].sort();
+  schemas.forEach(schema=>{
+    const schemaRows=rows.filter(r=>r.schema_name===schema);
+    _buildZipEntries(schemaRows,schema).forEach(e=>allEntries.push(e));
+  });
+  if(!allEntries.length){toast('No DDL found');return;}
+  const blob=await _buildZip(allEntries);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='redshift_scripts.zip';a.click();
+  URL.revokeObjectURL(a.href);
+  dbg('Full ZIP: '+allEntries.length+' files across '+schemas.length+' schemas','ok');
+  toast('Downloaded redshift_scripts.zip — '+allEntries.length+' files');
+}
+
+// ── Core ZIP builder — pure JS, no dependencies ──────────────────────────────
+// Uses DeflateRaw (CompressionStream) where available, falls back to Store.
+// Entries: [{path: 'schema/tables/foo.sql', content: 'CREATE TABLE...'}]
+async function _buildZip(entries){
+  const enc=new TextEncoder();
+  const parts=[];let offset=0;
+  const central=[];
+
+  for(const e of entries){
+    const fnBytes=enc.encode(e.path);
+    const raw=enc.encode(e.content||'');
+    let data=raw, method=0;
+    if(typeof CompressionStream!=='undefined'){
+      try{
+        const cs=new CompressionStream('deflate-raw');
+        const w=cs.writable.getWriter();w.write(raw);w.close();
+        const chunks=[];const r=cs.readable.getReader();
+        while(true){const{done,value}=await r.read();if(done)break;chunks.push(value);}
+        const total=chunks.reduce((s,c)=>s+c.length,0);
+        const buf=new Uint8Array(total);let off=0;
+        chunks.forEach(c=>{buf.set(c,off);off+=c.length;});
+        data=buf;method=8;
+      }catch(e){data=raw;method=0;}
+    }
+    const crc=_zipCrc32(raw);
+    const lh=_zipLocalHeader(fnBytes,method,crc,data.length,raw.length);
+    central.push({fnBytes,offset,method,crc,compLen:data.length,rawLen:raw.length});
+    parts.push(lh,data);
+    offset+=lh.length+data.length;
+  }
+
+  const cdStart=offset;
+  for(const cd of central){
+    const rec=_zipCentralRecord(cd.fnBytes,cd.offset,cd.method,cd.crc,cd.compLen,cd.rawLen);
+    parts.push(rec);offset+=rec.length;
+  }
+  parts.push(_zipEOCD(central.length,offset-cdStart,cdStart));
+  return new Blob(parts,{type:'application/zip'});
+}
+
+// ZIP format helpers
+function _zipU16(n){return[n&0xff,(n>>8)&0xff];}
+function _zipU32(n){return[n&0xff,(n>>8)&0xff,(n>>16)&0xff,(n>>24)&0xff];}
+function _zipLocalHeader(fnBytes,method,crc,compLen,rawLen){
+  // DOS timestamp: 2024-01-01 00:00:00 → date=0x5421 time=0x0000
+  const h=[0x50,0x4b,0x03,0x04, // local file signature
+    0x14,0x00,             // version needed: 2.0
+    0x00,0x00,             // general purpose bit flag
+    ..._zipU16(method),    // compression method
+    0x00,0x00,             // last mod time
+    0x21,0x54,             // last mod date (2024-01-01)
+    ..._zipU32(crc),       // crc-32
+    ..._zipU32(compLen),   // compressed size
+    ..._zipU32(rawLen),    // uncompressed size
+    ..._zipU16(fnBytes.length), // filename length
+    0x00,0x00,             // extra field length (0)
+  ];
+  return new Uint8Array([...h,...fnBytes]);
+}
+function _zipCentralRecord(fnBytes,offset,method,crc,compLen,rawLen){
+  const h=[0x50,0x4b,0x01,0x02, // central dir signature
+    0x3f,0x00,             // version made by: 63 (Unix)
+    0x14,0x00,             // version needed: 2.0
+    0x00,0x00,             // general purpose bit flag
+    ..._zipU16(method),    // compression method
+    0x00,0x00,             // last mod time
+    0x21,0x54,             // last mod date
+    ..._zipU32(crc),
+    ..._zipU32(compLen),
+    ..._zipU32(rawLen),
+    ..._zipU16(fnBytes.length), // filename length
+    0x00,0x00,             // extra field length
+    0x00,0x00,             // file comment length
+    0x00,0x00,             // disk number start
+    0x00,0x00,             // internal file attributes
+    0x00,0x00,0xa4,0x81,   // external file attributes (regular file, 644)
+    ..._zipU32(offset),    // relative offset of local header
+  ];
+  return new Uint8Array([...h,...fnBytes]);
+}
+function _zipEOCD(count,cdSize,cdOffset){
+  return new Uint8Array([0x50,0x4b,0x05,0x06,0x00,0x00,0x00,0x00,
+    ..._zipU16(count),..._zipU16(count),..._zipU32(cdSize),..._zipU32(cdOffset),0x00,0x00]);
+}
+function _zipCrc32(buf){
+  let c=0xffffffff;
+  const t=_zipCrc32._t||(()=>{
+    const tb=new Uint32Array(256);
+    for(let i=0;i<256;i++){let v=i;for(let j=0;j<8;j++)v=v&1?0xedb88320^(v>>>1):v>>>1;tb[i]=v;}
+    return(_zipCrc32._t=tb);
+  })();
+  for(let i=0;i<buf.length;i++)c=t[(c^buf[i])&0xff]^(c>>>8);
+  return(c^0xffffffff)>>>0;
+}
+
+// Builds a valid ZIP file in memory using the ZIP specification (PKWARE).
+// Uses DeflateRaw via CompressionStream API where available (Chrome 80+, FF, Safari 15.4+).
+// Falls back to uncompressed Store method for older browsers — file still opens fine.
+
+// ── ZIP helper functions ─────────────────────────────────────────────────────
+
+
+
+
+
+// ── Schema context menu ──────────────────────────────────────────────────────
+let _schemaMenuTarget=null;
+function openSchemaMenu(e,schema,count){
+  _schemaMenuTarget=schema;
+  const m=document.getElementById('schema-menu');
+  m.classList.add('open');
+  const bx=e.currentTarget||e.target;
+  const r=bx.getBoundingClientRect?bx.getBoundingClientRect():{top:e.clientY,left:e.clientX,bottom:e.clientY};
+  m.style.top=(r.bottom+4)+'px';
+  m.style.left=Math.min(r.left,window.innerWidth-180)+'px';
+  document.getElementById('sm-filter').onclick=()=>{
+    g('srch').value=schema;filterTree(schema);closeSchemaMenu();
+  };
+  document.getElementById('sm-copy-name').onclick=()=>{
+    const ta=document.createElement('textarea');ta.value=schema;
+    ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    toast('Copied: '+schema);closeSchemaMenu();
+  };
+  document.getElementById('sm-expand').onclick=()=>{
+    document.querySelectorAll('.schema-block').forEach(bl=>{
+      const sn=bl.querySelector('.s-name');
+      if(sn&&sn.textContent===schema){
+        const body=bl.children[1];if(body){body.style.display='';
+        const sc=bl.querySelector('.s-caret');if(sc)sc.classList.add('open');
+        const sr=bl.querySelector('.schema-row');if(sr)sr.classList.add('s-open');
+        bl.querySelectorAll('.type-row').forEach(tr=>{
+          const ol=tr.nextElementSibling;if(ol)ol.style.display='';
+          const tc=tr.querySelector('.t-caret');if(tc)tc.classList.add('open');
+        });}
+      }
+    });
+    closeSchemaMenu();
+  };
+  document.getElementById('sm-download-schema').onclick=()=>{
+    closeSchemaMenu();downloadSchemaZip(schema);
+  };
+  setTimeout(()=>document.addEventListener('click',closeSchemaMenu,{once:true}),0);
+}
+function closeSchemaMenu(){
+  document.getElementById('schema-menu').classList.remove('open');
+}
+
+// Adds a small yellow .kpill badge to the detail panel header (size, rows, dist style)
+function addPill(p,t){const x=div('kpill');x.textContent=t;x.title=t;p.appendChild(x);}
+
+// ── Number formatter ───────────────────────────────────────────────────────────
+// Formats approx_row_count strings like "4200000" → "4,200,000".
+// Falls back to the raw string if parseInt fails (e.g. empty string).
+function fmt(n){const v=parseInt(n,10);return isNaN(v)?n:v.toLocaleString();}
+
+// ── Related-row lookup ─────────────────────────────────────────────────────────
+// Returns all loaded rows that are "related" to a given schema.name pair and
+// match one or more of the supplied object types.
+//
+// Matching strategy (OR logic):
+//   1. Exact schema + exact name match (most precise — for constraints, usage, etc.)
+//   2. Same schema + dist_key contains the name (for column-level grants)
+//   3. Same schema + definition contains the name (for dependency edges)
+//
+// This three-way OR is intentional: supplementary script exports (constraints,
+// grants, dependencies) use non-standard column repurposing. For example,
+// CONSTRAINT rows store the constrained table name in dist_key rather than
+// object_name (since object_name holds the constraint's own name).
+/* Related row lookups */
+function findRelated(schema,name,...types){
+  const n=name.toLowerCase(),s=schema.toLowerCase();
+  return rows.filter(r=>{
+    const ot=(r.object_type||'').toUpperCase().trim();
+    if(!types.includes(ot))return false;
+    const rn=(r.object_name||'').toLowerCase(),rs=(r.schema_name||'').toLowerCase();
+    return(rs===s&&rn===n)
+      ||(rs===s&&(r.dist_key||'').toLowerCase().includes(n))
+      ||(rs===s&&(r.definition||'').toLowerCase().includes(n));
+  });
+}
+
+// ── Usage stats inline block ───────────────────────────────────────────────────
+// Renders a collapsible "Usage Statistics" section inside the detail panel.
+// The section header has a toggle button that slides the stats panel open/closed.
+// Only the first matching USAGE_STATS row is shown (there should only be one
+// per object, but we guard with [0] to be safe).
+function rUsageInline(body,usageRows){
+  if(!usageRows.length)return;
+  const u=usageRows[0];
+
+  // Section header row with toggle button
+  const hdr=div('sec-hdr');hdr.style.marginTop='24px';
+  const lbl=Object.assign(div('sec-lbl'),{textContent:'Usage Statistics'});
+  const line=div('sec-line');
+
+  const btn=div('usage-btn');
+  const dot=div('usage-dot');
+  const btnTxt=document.createElement('span');btnTxt.textContent='View stats';
+  // Build the chevron SVG inline so it can be rotated via CSS on btn.active
+  const chevron=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  chevron.setAttribute('width','10');chevron.setAttribute('height','10');
+  chevron.setAttribute('viewBox','0 0 24 24');chevron.setAttribute('fill','none');
+  chevron.setAttribute('stroke','currentColor');chevron.setAttribute('stroke-width','2.5');
+  chevron.setAttribute('stroke-linecap','round');
+  const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  path.setAttribute('points','6 9 12 15 18 9');chevron.appendChild(path);
+  btn.append(dot,btnTxt,chevron);
+  hdr.append(lbl,line,btn);
+  body.appendChild(hdr);
+
+  // Collapsible panel (max-height transition handled in CSS)
+  const panel=div('usage-panel');
+  const inner=div('usage-inner');
+
+  // Stats grid — only show stats that actually have a value
+  const statsGrid=div('usage-stats-grid');
+  const statItems=[
+    ['Scan Count',   u.dist_style],
+    ['Distinct Users',u.dist_key],
+    ['Last Accessed', u.sort_keys],
+    ['Avg Rows',      u.approx_row_count?fmt(u.approx_row_count):null],
+    ['Write Ops',     u.size_mb]
+  ].filter(([,v])=>v);  // remove items with falsy values
+
+  // Adjust grid column count to the actual number of visible stats
+  statsGrid.style.gridTemplateColumns=`repeat(${statItems.length},1fr)`;
+  statItems.forEach(([k,v])=>{
+    const s=div('usage-stat');
+    const pk=div('pk');pk.textContent=k;
+    const pv=div('pv');pv.textContent=v;
+    s.append(pk,pv);statsGrid.appendChild(s);
+  });
+  inner.appendChild(statsGrid);
+
+  // Optional long-form summary text from the definition field
+  if(u.definition){
+    const summ=div('usage-summary');summ.textContent=u.definition;inner.appendChild(summ);
+  }
+
+  panel.appendChild(inner);
+  body.appendChild(panel);
+
+  // Toggle open/closed state on button click
+  let open=false;
+  btn.addEventListener('click',()=>{
+    open=!open;
+    panel.classList.toggle('open',open);
+    btn.classList.toggle('active',open);
+    btnTxt.textContent=open?'Hide stats':'View stats';
+  });
+}
+
+// ── Grants inline table ───────────────────────────────────────────────────────
+// Renders TABLE GRANT / COLUMN GRANT / SCHEMA GRANT rows as an "Access &
+// Permissions" table inside the detail panel. Column repurposing for grants:
+//   owner      → grantee username
+//   dist_style → privilege (SELECT, INSERT, etc.)
+//   dist_key   → grantor username
+//   sort_keys  → with_grant_option (YES / NO)
+function rGrantsInline(body,grantRows){
+  if(!grantRows.length)return;
+  sh(body,'Access & Permissions');
+  const wrap=div('ctw');const tbl=document.createElement('table');tbl.className='ct';
+  tbl.innerHTML='<colgroup><col style="width:28%"><col style="width:18%"><col style="width:18%"><col style="width:14%"><col style="width:22%"></colgroup>'+
+    '<thead><tr><th>Grantee</th><th>Privilege</th><th>Grantor</th><th>With Grant</th><th>Type</th></tr></thead>';
+  const tbody=document.createElement('tbody');
+  grantRows.forEach(r=>{
+    const tr=document.createElement('tr');const ot=(r.object_type||'').toUpperCase();
+    tr.innerHTML=`<td class="c-nm" title="${esc(r.owner||'')}">${esc(r.owner||'—')}</td>`+
+      `<td style="color:#059669;font-weight:600">${esc(r.dist_style||'—')}</td>`+
+      `<td style="color:#666">${esc(r.dist_key||'—')}</td>`+
+      `<td class="${r.sort_keys==='YES'?'c-y':'c-no'}">${esc(r.sort_keys||'NO')}</td>`+
+      `<td style="color:#aaa;font-size:10px">${esc(ot.replace(' GRANT',''))}</td>`;
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);wrap.appendChild(tbl);body.appendChild(wrap);
+}
+
+// ── Constraints inline table ──────────────────────────────────────────────────
+// Renders CONSTRAINT rows as a table. Column repurposing for constraints:
+//   owner      → constraint type (PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK)
+//   dist_style → constraint name
+//   dist_key   → constrained columns
+//   sort_keys  → referenced table (for FK constraints)
+function rConstraintsInline(body,conRows){
+  if(!conRows.length)return;
+  sh(body,'Constraints');
+  const wrap=div('ctw');const tbl=document.createElement('table');tbl.className='ct';
+  tbl.innerHTML='<colgroup><col style="width:22%"><col style="width:28%"><col style="width:30%"><col style="width:20%"></colgroup>'+
+    '<thead><tr><th>Type</th><th>Name</th><th>Columns</th><th>References</th></tr></thead>';
+  const tbody=document.createElement('tbody');
+  conRows.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:#7c3aed;font-weight:600">${esc(r.owner||'—')}</td>`+
+      `<td class="c-nm">${esc(r.dist_style||'—')}</td>`+
+      `<td style="color:#555">${esc(r.dist_key||'—')}</td>`+
+      `<td style="color:#aaa">${esc(r.sort_keys||'—')}</td>`;
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);wrap.appendChild(tbl);body.appendChild(wrap);
+}
+
+// ── Dependencies inline chips ─────────────────────────────────────────────────
+// Renders DEPENDENCY rows as clickable navigation chips.
+// dep.dist_key + dep.sort_keys = "schema.object" of the referenced object.
+function rDepsInline(body,depRows){
+  if(!depRows.length)return;
+  sh(body,'Dependencies');
+  const cw=div('chips');
+  depRows.forEach(r=>{
+    const ref=r.dist_key&&r.sort_keys?`${r.dist_key}.${r.sort_keys}`:r.object_name;
+    cw.appendChild(mkChip(ref,false));
+  });
+  body.appendChild(cw);
+}
+
+// ── Append all related sections ───────────────────────────────────────────────
+// Convenience wrapper called at the end of most renderer functions to append
+// usage stats, grants, constraints, and dependencies for the current object.
+// skipConstraints and skipUsage allow renderers that already placed these
+// sections manually (e.g. rTable embeds constraints inside the column table)
+// to avoid duplicate sections.
+function appendRelated(body,row,skipConstraints,skipUsage){
+  const schema=row.schema_name||'',name=row.object_name||'';
+  if(!skipUsage)     rUsageInline(body,findRelated(schema,name,'USAGE_STATS'));
+  rGrantsInline(body,findRelated(schema,name,'TABLE GRANT','COLUMN GRANT','SCHEMA GRANT'));
+  if(!skipConstraints)rConstraintsInline(body,findRelated(schema,name,'CONSTRAINT'));
+  rDepsInline(body,  findRelated(schema,name,'DEPENDENCY'));
+}
+
+// ── Properties grid ───────────────────────────────────────────────────────────
+// Renders key-value pairs as a responsive grid of small .pcard tiles.
+// pairs format: [ [label, value, isDimmed], ... ]
+// isDimmed=true renders the value in muted/italic style (used for empty fields)
+function propGrid(body,pairs){
+  sh(body,'Properties');
+  const grid=div('pgrid');
+  pairs.forEach(([k,v,dm])=>{
+    const c=div('pcard');
+    const pk=div('pk');pk.textContent=k;
+    const pv=div('pv'+(dm?' dm':''));pv.textContent=v||'—';pv.title=v||'';
+    c.append(pk,pv);grid.appendChild(c);
+  });
+  body.appendChild(grid);
+}
+
+// ── TABLE / EXTERNAL TABLE renderer ──────────────────────────────────────────
+// Shows: physical properties grid, usage stats, column table with embedded
+// constraints (or raw definition code block if COLUMNS: prefix is absent).
+function rTable(body,row){
+  // Extract DISTKEY / SORTKEY / DISTSTYLE / owner from DDL text
+  // when the row fields are empty (DDL-JSON loaded objects)
+  const defn=row.definition||'';
+  function fromDdl(field,val){
+    if(val)return val;
+    const patterns={
+      dist_style: /DISTSTYLE\s+(\w+)/i,
+      dist_key:   /DISTKEY\s*\(([^)]+)\)/i,
+      sort_keys:  /(?:COMPOUND\s+)?SORTKEY\s*\(([^)]+)\)/i,
+      owner:      /ALTER\s+TABLE\s+\S+\s+owner\s+to\s+(\S+);?/i,
+    };
+    const m=defn.match(patterns[field]);
+    return m?m[1].trim():'';
+  }
+  const distStyle = fromDdl('dist_style', row.dist_style);
+  const distKey   = fromDdl('dist_key',   row.dist_key);
+  const sortKeys  = fromDdl('sort_keys',  row.sort_keys);
+  const owner     = fromDdl('owner',      row.owner);
+  propGrid(body,[
+    ['Dist Style',  distStyle,  !distStyle],
+    ['Dist Key',    distKey,    !distKey],
+    ['Sort Keys',   sortKeys,   !sortKeys],
+    ['Approx Rows', row.approx_row_count?fmt(row.approx_row_count):null, !row.approx_row_count],
+    ['Size (MB)',   row.size_mb,!row.size_mb],
+    ['Owner',       owner,      !owner]
+  ]);
+  // Usage shown immediately after properties for visibility
+  rUsageInline(body,findRelated(row.schema_name||'',row.object_name||'','USAGE_STATS'));
+  const conRows=findRelated(row.schema_name||'',row.object_name||'','CONSTRAINT');
+  if(defn.startsWith('COLUMNS:')){
+    sh(body,'Columns');
+    rCols(body,defn.slice(8).trim(),conRows); // rCols handles constraint embedding
+  } else if(defn){
+    sh(body,'Definition');rCode(body,defn,row);
+    if(conRows.length)rConstraintsInline(body,conRows);
+  }
+  appendRelated(body,row,true,true); // both already placed above
+}
+
+// ── Column table renderer ─────────────────────────────────────────────────────
+// Parses the pipe-separated COLUMNS: string into a table with:
+//   # | Column name | Type | Nullable | Key (DISTKEY 🔑 / SORTKEY ↕)
+// Constraints from conRows are embedded as footer rows within the same <table>
+// element (using a .ct-divider separator row) rather than a separate section.
+// This keeps the column list and its constraints visually together.
+function rCols(body,txt,conRows){
+  const cols=txt.split(',').map(s=>s.trim()).filter(Boolean);
+
+  // Column separator in the COLUMNS: string is ' | ' (pipe with spaces).
+  // But the definition string uses ', ' between columns, so we split on that.
+  // Actually the column separator was changed to ' | ' in v3.0 Query A.
+  // We split on ' | ' first; fall back to ',' for v2 exports.
+  const colList = txt.includes(' | ')
+    ? txt.split(' | ').map(s=>s.trim()).filter(Boolean)
+    : txt.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const wrap=div('ctw');const tbl=document.createElement('table');tbl.className='ct';
+  tbl.innerHTML='<colgroup><col style="width:34px"><col style="width:38%"><col style="width:24%"><col style="width:58px"><col style="width:auto"></colgroup>'+
+    '<thead><tr><th>#</th><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th></tr></thead>';
+  const tbody=document.createElement('tbody');
+
+  colList.forEach((c,i)=>{
+    const pts=c.trim().split(/\s+/);
+    const nm=pts[0]||'';
+    const rest=pts.slice(1).join(' ');
+    const nullable=/NOT NULL/i.test(rest)?'NO':'YES';
+    // Strip keywords from the type string so only the type name remains
+    const ty=rest.replace(/NOT NULL/gi,'').replace(/DISTKEY/gi,'').replace(/SORTKEY\(\d+\)/gi,'').replace(/SORTKEY/gi,'').replace(/ENCODE\s+\w+/gi,'').replace(/COLLATE\s+\w+/gi,'').trim();
+    const isDistKey=/DISTKEY/i.test(rest);
+    const isSortKey=/SORTKEY/i.test(rest);
+    const keyHtml=(isDistKey?'<span title="Distribution Key" style="color:#b8980a">🔑</span> ':'')
+                 +(isSortKey?'<span title="Sort Key" style="color:#7c3aed">↕</span>':'');
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="c-n">${i+1}</td>`+
+      `<td class="c-nm" title="${esc(nm)}">${esc(nm)}</td>`+
+      `<td class="c-ty" title="${esc(ty)}">${esc(ty)}</td>`+
+      `<td class="${nullable==='YES'?'c-y':'c-no'}">${nullable}</td>`+
+      `<td style="white-space:nowrap">${keyHtml}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Embed constraints as footer rows within the same table
+  // A .ct-divider row acts as a visual separator with a "Constraints (N)" label
+  if(conRows&&conRows.length){
+    const divRow=document.createElement('tr');divRow.className='ct-divider';
+    divRow.innerHTML=`<td colspan="5">Constraints (${conRows.length})</td>`;
+    tbody.appendChild(divRow);
+    conRows.forEach(r=>{
+      const tr=document.createElement('tr');
+      // Colour-code constraint type: PRIMARY=blue, UNIQUE=purple, FOREIGN=green, CHECK=amber
+      const typeColor={PRIMARY:' style="color:#1d4ed8"',UNIQUE:' style="color:#7c3aed"',FOREIGN:' style="color:#059669"',CHECK:' style="color:#b8980a"'};
+      const typeUp=(r.owner||'').toUpperCase();
+      const matchKey=Object.keys(typeColor).find(k=>typeUp.includes(k))||'';
+      const colorStyle=typeColor[matchKey]||' style="color:#666"';
+      tr.innerHTML=
+        `<td class="c-n" style="font-family:'Fira Code',monospace;font-size:9px;color:#ccc">⊞</td>`+
+        `<td class="ct-con-type"${colorStyle}>${esc(r.owner||'—')}</td>`+
+        `<td style="font-family:'Fira Code',monospace;font-size:10px;color:#555">${esc(r.dist_key||'—')}</td>`+
+        `<td colspan="2" style="font-family:'Fira Code',monospace;font-size:10px;color:#aaa">${esc(r.sort_keys||'—')}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  tbl.appendChild(tbody);wrap.appendChild(tbl);body.appendChild(wrap);
+}
+
+// ── VIEW / MATERIALIZED VIEW renderer ────────────────────────────────────────
+// Three cases for the definition field:
+//   1. Empty → show "no definition available" warning
+//   2. Starts with "-- pg_rewrite" → show internal-format notice + ref chips
+//   3. Anything else → show syntax-highlighted SQL + lineage
+function rView(body,row){
+  const ot=row.object_type.toUpperCase();
+  propGrid(body,[['Schema',row.schema_name],['Owner',row.owner],['Type',ot]]);
+  rUsageInline(body,findRelated(row.schema_name||'',row.object_name||'','USAGE_STATS'));
+  const defn=row.definition||'';
+  if(!defn){
+    const n=div('notice warn');n.innerHTML='<b>No definition available.</b>';body.appendChild(n);
+  } else if(defn.startsWith('-- pg_rewrite')){
+    // pg_rewrite ev_action format — not recoverable as SQL
+    // Show an info notice with the extracted table references
+    const refs=defn.includes('Referenced tables detected:')
+      ?defn.split('Referenced tables detected:')[1].trim():'';
+    const n=div('notice info');
+    n.innerHTML='<b>pg_rewrite internal format</b> — Redshift stores this view\'s definition as an internal parse tree.'
+      +(refs?`<br><br>Referenced tables: <b>${esc(refs)}</b>`:'');
+    body.appendChild(n);
+    if(refs){
+      sh(body,'Referenced Tables');
+      const cw=div('chips');
+      refs.split(',').map(s=>s.trim()).filter(Boolean).forEach(t=>cw.appendChild(mkChip(t,false)));
+      body.appendChild(cw);
+    }
+  } else {
+    sh(body,'SQL Definition');rCode(body,defn,row);rLineage(body,row);
+  }
+  appendRelated(body,row,false,true); // skip usage — already placed above
+}
+
+// ── PROCEDURE / FUNCTION renderer ────────────────────────────────────────────
+// Shows: properties, usage stats, truncation warning (if CSV export is detected),
+// syntax-highlighted source code, data lineage section, then related sections.
+function rProc(body,row){
+  const ot=(row.object_type||'PROCEDURE').toUpperCase().trim();
+  // Render properties then inject Data Flow button right after TYPE card
+  sh(body,'Properties');
+  const pgrid=div('pgrid');
+  const pairs=[['Schema',row.schema_name,!row.schema_name],['Owner',row.owner,!row.owner],['Type',row.object_type,!row.object_type]];
+  pairs.forEach(([k,v,dm])=>{
+    const c=div('pcard');
+    const pk=div('pk');pk.textContent=k;
+    const pv=div('pv'+(dm?' dm':''));pv.textContent=v||'—';pv.title=v||'';
+    c.append(pk,pv);pgrid.appendChild(c);
+  });
+  // Data Flow card — uses same color as the object's type badge (e.g. PROC = orange)
+  const _dfTH={TABLE:{bg:'#eff6ff',border:'#bfdbfe',text:'#1d4ed8'},
+    VIEW:{bg:'#ecfdf5',border:'#a7f3d0',text:'#065f46'},
+    'MATERIALIZED VIEW':{bg:'#f5f3ff',border:'#ddd6fe',text:'#5b21b6'},
+    PROCEDURE:{bg:'#fff7ed',border:'#fed7aa',text:'#9a3412'},
+    FUNCTION:{bg:'#fdf4ff',border:'#f5d0fe',text:'#7e22ce'}};
+  const _dfC=_dfTH[ot]||_dfTH.PROCEDURE;
+  const dfCard=div('pcard');
+  dfCard.style.cssText=`cursor:pointer;border-color:${_dfC.border};background:${_dfC.bg};transition:all .12s`;
+  dfCard.onmouseenter=()=>{dfCard.style.opacity='0.85';dfCard.style.boxShadow='0 2px 8px rgba(0,0,0,.1)';};
+  dfCard.onmouseleave=()=>{dfCard.style.opacity='1';dfCard.style.boxShadow='';};
+  dfCard.onclick=()=>showFlowPanel(row);
+  dfCard.title='Visualise data flow inside this procedure';
+  const dfpk=div('pk');dfpk.textContent='Data Flow';
+  const dfpv=div('pv');dfpv.style.cssText=`display:flex;align-items:center;gap:5px;color:${_dfC.text};font-size:11px;white-space:nowrap`;
+  dfpv.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="9" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="16" y="15" width="5" height="5" rx="1"/><path d="M8 11.5h4.5M12.5 11.5V5.5H16M12.5 11.5v6H16"/></svg><span style="font-weight:600">View →</span>';
+  dfCard.append(dfpk,dfpv);pgrid.appendChild(dfCard);
+  body.appendChild(pgrid);
+  rUsageInline(body,findRelated(row.schema_name||'',row.object_name||'','USAGE_STATS'));
+  const defn=row.definition||'';
+  if(!defn){
+    const n=div('notice warn');n.innerHTML='<b>Source code not available.</b>';body.appendChild(n);
+  } else {
+
+    // Heuristic: if the definition is very short and doesn't end with ; or $$
+    // it was probably truncated by QEV2's 255-char CSV text field limit.
+    // This doesn't affect JSON exports (which have no length limit).
+    const looksShort=defn.length<270&&!defn.trimEnd().endsWith(';');
+    if(looksShort){
+      const n=div('notice warn');
+      n.innerHTML='<b>Definition may be truncated</b> — QEV2 CSV exports cap text fields at ~255 chars. Re-export as JSON to get the full source.';
+      body.appendChild(n);
+    }
+    sh(body,'Source Code');
+    rCode(body,defn,row);
+    rLineage(body,row);
+  }
+  appendRelated(body,row,false,true); // skip usage — already placed above
+}
+
+// ── CONSTRAINT standalone renderer ───────────────────────────────────────────
+// Used when a CONSTRAINT row is selected directly from a search result
+// (constraints don't appear in the tree but can still be searched and clicked).
+function rConstraint(body,row){
+  propGrid(body,[
+    ['Type',    row.owner],
+    ['Name',    row.dist_style],
+    ['Columns', row.dist_key],
+    ['Table',   `${row.schema_name}.${row.object_name}`],
+    ...(row.sort_keys?[['References',row.sort_keys]]:[])
+  ]);
+  if(row.definition){sh(body,'Statement');rCode(body,row.definition);}
+}
+
+// ── GRANT standalone renderer ─────────────────────────────────────────────────
+function rGrant(body,row){
+  propGrid(body,[
+    ['Grantee',          row.owner],
+    ['Privilege',        row.dist_style],
+    ['Grantor',          row.dist_key],
+    ['With Grant Option',row.sort_keys],
+    ['Object',           `${row.schema_name}.${row.object_name}`]
+  ]);
+  if(row.definition){sh(body,'Grant Statement');rCode(body,row.definition);}
+}
+
+// ── SCHEMA renderer ───────────────────────────────────────────────────────────
+// Shows schema-level summary and all grants for this schema.
+function rSchema(body,row){
+  propGrid(body,[
+    ['Owner',       row.owner],
+    ['Type',        row.dist_style],
+    ['Total Size',  row.size_mb?row.size_mb+' MB':null],
+    ['Total Rows',  row.approx_row_count?fmt(row.approx_row_count):null]
+  ]);
+  if(row.definition){
+    sh(body,'Schema Summary');
+    const pre=div('sum-block');pre.textContent=row.definition;body.appendChild(pre);
+  }
+  // Schema grants: match rows where the schema name matches (not the object name)
+  const grants=rows.filter(r=>{
+    const ot=(r.object_type||'').toUpperCase().trim();
+    return ot==='SCHEMA GRANT'
+      &&(r.schema_name||'').toLowerCase()===(row.schema_name||'').toLowerCase();
+  });
+  rGrantsInline(body,grants);
+}
+
+// ── DEPENDENCY renderer ───────────────────────────────────────────────────────
+function rDep(body,row){
+  propGrid(body,[
+    ['Source',    `${row.schema_name}.${row.object_name}`],
+    ['Direction', row.owner],
+    ['References',`${row.dist_key}.${row.sort_keys}`]
+  ]);
+  if(row.sort_keys){
+    sh(body,'Referenced Object');
+    const cw=div('chips');cw.appendChild(mkChip(`${row.dist_key}.${row.sort_keys}`,false));
+    body.appendChild(cw);
+  }
+  if(row.definition){sh(body,'Statement');rCode(body,row.definition);}
+}
+
+// ── USAGE_STATS standalone renderer ──────────────────────────────────────────
+function rUsage(body,row){
+  propGrid(body,[
+    ['Scan Count',    row.dist_style],
+    ['Distinct Users',row.dist_key],
+    ['Last Accessed', row.sort_keys],
+    ['Avg Rows',      row.approx_row_count?fmt(row.approx_row_count):null],
+    ['Write Ops',     row.size_mb]
+  ]);
+  if(row.definition){
+    sh(body,'Full Summary');
+    const pre=div('sum-block');pre.textContent=row.definition;body.appendChild(pre);
+  }
+}
+
+// ── Generic fallback renderer ─────────────────────────────────────────────────
+// Used for any object type not covered by the specific renderers above.
+// Displays all non-empty, non-internal fields as property cards.
+function rGeneric(body,row){
+  sh(body,'Properties');
+  const grid=div('pgrid');
+  Object.entries(row)
+    .filter(([k,v])=>v&&!['definition','refs','writes'].includes(k))
+    .forEach(([k,v])=>{
+      const c=div('pcard');
+      const pk=div('pk');pk.textContent=k.replace(/_/g,' ');
+      const pv=div('pv');pv.textContent=String(v).slice(0,120);pv.title=String(v);
+      c.append(pk,pv);grid.appendChild(c);
+    });
+  body.appendChild(grid);
+  if(row.definition){sh(body,'Definition');rCode(body,row.definition);}
+}
+
+// ── Data lineage section ──────────────────────────────────────────────────────
+// Renders the READS → self and self → WRITES rows inside a .lgbox container,
+// followed by flat chip lists for Source Objects and Target Objects.
+// Skipped entirely if the row has no refs and no writes.
+function rLineage(body,row){
+  const refs=row.refs||[],writes=row.writes||[];
+  if(!refs.length&&!writes.length)return;
+  sh(body,'Data Lineage');
+  const box=div('lgbox');
+
+  if(refs.length){
+    // READS row: [READS label] [source chips] → [self chip]
+    const r=div('lgrow');
+    const lbl=div('lglbl');lbl.textContent='READS';
+    const chips=div('lgchips');refs.forEach(t=>chips.appendChild(mkChip(t,false)));
+    const arr=div('lgarr');arr.textContent='→';
+    r.append(lbl,chips,arr,mkSelf(row));
+    box.appendChild(r);
+  }
+
+  if(writes.length){
+    // WRITES row: [WRITES label] [self chip] → [target chips]
+    const r=div('lgrow');
+    const lbl=div('lglbl');lbl.textContent='WRITES';
+    const arr=div('lgarr');arr.textContent='→';
+    const chips=div('lgchips');writes.forEach(t=>chips.appendChild(mkChip(t,true)));
+    r.append(lbl,mkSelf(row),arr,chips);
+    box.appendChild(r);
+  }
+
+  body.appendChild(box);
+
+  // Flat chip lists below the diagram for easy copy-paste of object names
+  if(refs.length){
+    sh(body,'Source Objects');
+    const cw=div('chips');refs.forEach(t=>cw.appendChild(mkChip(t,false)));body.appendChild(cw);
+  }
+  if(writes.length){
+    sh(body,'Target Objects');
+    const cw=div('chips');writes.forEach(t=>cw.appendChild(mkChip(t,true)));body.appendChild(cw);
+  }
+}
+
+// ── Lineage chip factory ───────────────────────────────────────────────────────
+// name — "schema.table" or bare "table" string
+// isW  — true for write targets (amber .chip.wr), false for sources (default blue)
+function mkChip(name,isW){
+  const c=div('chip'+(isW?' wr':''));
+  const dot=div('cdot');
+  const lbl=document.createElement('span');lbl.textContent=name;
+  c.append(dot,lbl);
+  c.addEventListener('click',()=>navTo(name));
+  c.title=(isW?'Target: ':'Ref: ')+name;
+  return c;
+}
+
+// ── Self-chip (non-clickable "this object" chip in lineage diagram) ───────────
+function mkSelf(row){
+  const ot=(row.object_type||'').toUpperCase();
+  const c=div('chip self');
+  const dot=div('cdot');dot.style.background=COLOR[ot]||'#f5ce00';
+  const lbl=document.createElement('span');lbl.textContent=row.object_name;
+  c.append(dot,lbl);
+  return c;
+}
+
+// ── Code block renderer ───────────────────────────────────────────────────────
+// Builds a macOS-style terminal code block: traffic-light dots + lang label +
+// Copy button in a dark header bar, scrollable <pre> with syntax highlighting.
+function rCode(body,code,row){
+  // Strip \r (CRLF from Windows/Redshift exports), collapse excessive blank lines
+  let cleaned=(code||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  cleaned=cleaned.replace(/^[ \t]+$/gm,'');    // lines of only whitespace → empty
+  cleaned=cleaned.replace(/\n{3,}/g,'\n\n');   // 3+ blank lines → 1 blank line
+  cleaned=cleaned.trim();
+  const displayCode = beautifySQL(cleaned);
+  const blk=div('cblock');
+  const cbt=div('cbt');
+  const cbl=div('cbl');
+  const traf=div('traf');
+  ['tdot t-r','tdot t-y','tdot t-g'].forEach(cls=>traf.appendChild(div(cls)));
+  const clang=div('clang');clang.textContent='SQL / PL-pgSQL';
+  cbl.append(traf,clang);
+
+  // Copy button — shows "✓ Copied" for 1.8 s on success
+  const cpb=document.createElement('button');cpb.className='cpbtn';
+  cpb.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy';
+  cpb.addEventListener('click',()=>{
+    // navigator.clipboard is blocked on file:// — use execCommand fallback
+    const copyText = txt => {
+      if(navigator.clipboard&&location.protocol!=='file:'){
+        return navigator.clipboard.writeText(txt);
+      }
+      const ta=document.createElement('textarea');
+      ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      document.execCommand('copy');document.body.removeChild(ta);
+      return Promise.resolve();
+    };
+    copyText(displayCode).then(()=>{
+      cpb.className='cpbtn ok';cpb.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg> Copied';
+      setTimeout(()=>{cpb.className='cpbtn';cpb.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy';},1800);
+    });
+  });
+  // Download .sql button — sits right of Copy in the code block header
+  const dlb=document.createElement('button');dlb.className='cpbtn';
+  dlb.innerHTML='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> .sql';
+  dlb.title='Download as .sql file';
+  if(row){dlb.addEventListener('click',()=>downloadDDL(row));}
+  else{dlb.style.display='none';}
+  const cbr=div('');cbr.style.cssText='display:flex;gap:6px;align-items:center';
+  cbr.append(cpb,dlb);
+  cbt.append(cbl,cbr);
+
+  // Scrollable pre — hlSQL() injects <span> elements for syntax colouring
+  const cs=div('cscroll');
+  const pre=document.createElement('pre');pre.innerHTML=hlSQL(displayCode);
+  cs.appendChild(pre);blk.append(cbt,cs);body.appendChild(blk);
+}
+
+
+
+// ── Download DDL ────────────────────────────────────────────────────────────────
+function downloadDDL(row){
+  const code = row.definition||'';
+  const schema = row.schema_name||'';
+  const name   = row.object_name||'object';
+  const fname  = (schema ? schema+'.' : '') + name + '.sql';
+  const blob = new Blob([code], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Downloaded ' + fname);
+}
+
+// ── SQL Beautifier (token-based, handles PL/pgSQL) ──────────────────────────────
+function beautifySQL(raw){
+  if(!raw||!raw.trim())return raw;
+
+  // ── Split grants section off — never reformat grant lines ────────
+  // Grants are always appended as "-- Grants\nGRANT ...\nGRANT ..."
+  // We preserve them verbatim and only beautify the DDL above them.
+  let ddlPart = raw, grantPart = '';
+  const grantMarker = raw.indexOf('\n-- Grants');
+  if(grantMarker !== -1){
+    ddlPart   = raw.slice(0, grantMarker);
+    grantPart = raw.slice(grantMarker); // includes "\n-- Grants\n..."
+  }
+
+  // ── Unescape CSV-escaped newlines ─────────────────────────────────
+  let sql = ddlPart;
+  if((sql.match(/\\n/g)||[]).length<3&&(sql.match(/\\\\n/g)||[]).length>2)
+    sql=sql.replace(/\\\\n/g,'\n').replace(/\\\\t/g,'\t');
+
+  // ── Already well-formatted — pass through ─────────────────────────
+  const lines=sql.split('\n');
+  if(lines.length>8) return sql + grantPart;
+
+  // ── Tokenise ──────────────────────────────────────────────────────
+  const toks=[];let i=0;
+  while(i<sql.length){
+    const ch=sql[i];
+    if(ch==='-'&&sql[i+1]==='-'){let s='--';i+=2;while(i<sql.length&&sql[i]!=='\n')s+=sql[i++];toks.push({k:'CMT',v:s});continue;}
+    if(ch==='/'&&sql[i+1]==='*'){let s='/*';i+=2;while(i<sql.length){if(sql[i]==='*'&&sql[i+1]==='/'){s+='*/';i+=2;break;}s+=sql[i++];}toks.push({k:'CMT',v:s});continue;}
+    if(ch==="'"){let s="'";i++;while(i<sql.length){if(sql[i]==="'"&&sql[i+1]==="'"){s+="''";i+=2;continue;}if(sql[i]==="'"){s+="'";i++;break;}s+=sql[i++];}toks.push({k:'STR',v:s});continue;}
+    if(ch==='$'&&sql[i+1]==='$'){let s='$$';i+=2;let end=sql.indexOf('$$',i);if(end<0)end=sql.length;s+=sql.slice(i,end)+'$$';i=end+2;toks.push({k:'DQUOT',v:s});continue;}
+    if(ch==='"'){let s='"';i++;while(i<sql.length){s+=sql[i];if(sql[i]==='"'){i++;break;}i++;}toks.push({k:'WORD',v:s});continue;}
+    if(/\s/.test(ch)){i++;while(i<sql.length&&/\s/.test(sql[i]))i++;toks.push({k:'WS',v:' '});continue;}
+    if(/[0-9]/.test(ch)){let n=ch;i++;while(i<sql.length&&/[0-9._]/.test(sql[i]))n+=sql[i++];toks.push({k:'NUM',v:n});continue;}
+    if(i+1<sql.length&&new Set(['<=','>=','!=','<>','::',':=','||']).has(sql[i]+sql[i+1])){toks.push({k:'OP',v:sql[i]+sql[i+1]});i+=2;continue;}
+    if(/[a-zA-Z_]/.test(ch)){let w=ch;i++;while(i<sql.length&&/[\w$]/.test(sql[i]))w+=sql[i++];toks.push({k:'WORD',v:w});continue;}
+    toks.push({k:'OP',v:ch});i++;
+  }
+  const ts=toks.filter(t=>t.k!=='WS');
+
+  // ── Format ────────────────────────────────────────────────────────
+  const IND='    ';
+  let out='',depth=0,inCase=0;
+  const nl=(extra=0)=>{out=out.trimEnd();out+='\n'+IND.repeat(Math.max(0,depth+extra));};
+  const sp=()=>{if(out.length&&!out.endsWith('\n')&&!out.endsWith(' '))out+=' ';};
+  const wr=(s)=>{out+=s;};
+  const wAt=(idx)=>ts[idx]&&ts[idx].k==='WORD'?ts[idx].v.toLowerCase():null;
+
+  for(let j=0;j<ts.length;j++){
+    const t=ts[j];const v=t.v;const lw=v.toLowerCase();
+
+    if(t.k==='CMT'){sp();wr(v);nl();continue;}
+    if(t.k==='STR'||t.k==='NUM'||t.k==='DQUOT'){sp();wr(v);continue;}
+
+    if(t.k==='OP'){
+      if(v===','){wr(',');nl();continue;}
+      if(v===';'){wr(';');nl(0);continue;}
+      if(v==='('){sp();wr('(');depth++;continue;}
+      if(v===')'){depth=Math.max(0,depth-1);wr(')');continue;}
+      if(v==='.'||v==='::'){wr(v);continue;}
+      if(v===':='||v==='||'){sp();wr(v);sp();continue;}
+      if('=<>!+-*/'.includes(v[0])&&v!=='::'){sp();wr(v);sp();continue;}
+      sp();wr(v);continue;
+    }
+
+    if(t.k==='WORD'){
+      // CASE
+      if(lw==='case'){sp();wr('CASE');inCase++;depth++;continue;}
+      if(lw==='end'&&inCase>0){depth=Math.max(0,depth-1);nl();wr('END');inCase--;continue;}
+      if((lw==='when'||lw==='then'||lw==='else')&&inCase>0){nl();wr(lw.toUpperCase());sp();continue;}
+      // PL/pgSQL blocks
+      if(lw==='declare'){nl(0);wr('DECLARE');nl();continue;}
+      if(lw==='begin'){nl(0);wr('BEGIN');depth++;nl();continue;}
+      if(lw==='exception'){depth=Math.max(0,depth-1);nl(0);wr('EXCEPTION');depth++;nl();continue;}
+      if(lw==='end'&&wAt(j+1)==='if'){nl(0);wr('END IF');j++;continue;}
+      if(lw==='end'&&wAt(j+1)==='loop'){nl(0);wr('END LOOP');j++;continue;}
+      if(lw==='end'){nl(0);wr('END');continue;}
+      if(lw==='loop'){sp();wr('LOOP');depth++;nl();continue;}
+      if(lw==='if'&&inCase===0){nl(0);wr('IF');sp();continue;}
+      if(lw==='elsif'){nl(0);wr('ELSIF');sp();continue;}
+      if(lw==='then'&&inCase===0){sp();wr('THEN');nl();continue;}
+      if(lw==='else'&&inCase===0){nl(0);wr('ELSE');nl();continue;}
+      if(lw==='commit'||lw==='rollback'){nl(0);wr(lw.toUpperCase());continue;}
+      if(lw==='return'||lw==='raise'){nl(0);wr(lw.toUpperCase());sp();continue;}
+      // DDL starters — consume phrase keywords then write schema.name
+      if(lw==='create'){
+        if(out.trim()){out=out.trimEnd();out+='\n\n';}
+        let ph='CREATE';j++;
+        while(j<ts.length&&ts[j].k==='WORD'){const nw=ts[j].v.toLowerCase().replace(/['"]/g,'');if(['or','replace','temp','temporary','table','view','materialized','procedure','function'].includes(nw)){ph+=' '+nw.toUpperCase();j++;}else break;}
+        wr(ph);sp();
+        if(j<ts.length&&ts[j].k==='WORD'){let nm=ts[j].v;j++;if(j<ts.length&&ts[j].k==='OP'&&ts[j].v==='.'){j++;if(j<ts.length&&ts[j].k==='WORD'){nm+='.'+ts[j].v;j++;}}wr(nm);sp();}
+        continue;
+      }
+      if(lw==='drop'){
+        if(out.trim()){out=out.trimEnd();out+='\n\n';}
+        wr('DROP');sp();j++;
+        while(j<ts.length&&ts[j].k==='WORD'){const nw=ts[j].v.toLowerCase();if(['table','view','index','schema','if','exists','materialized'].includes(nw)){wr(nw.toUpperCase());sp();j++;}else break;}
+        if(j<ts.length&&ts[j].k==='WORD'){let nm=ts[j].v;j++;if(j<ts.length&&ts[j].k==='OP'&&ts[j].v==='.'){j++;if(j<ts.length&&ts[j].k==='WORD'){nm+='.'+ts[j].v;j++;}}wr(nm);}
+        continue;
+      }
+      if(lw==='alter'){if(out.trim()){out=out.trimEnd();out+='\n\n';}wr('ALTER');sp();j++;continue;}
+      if(lw==='insert'){if(out.trim()){out=out.trimEnd();out+='\n\n';}wr('INSERT');sp();const nx=wAt(j+1);if(nx==='into'){wr('INTO');sp();j+=2;}else j++;continue;}
+      if(lw==='update'){if(out.trim()){out=out.trimEnd();out+='\n\n';}wr('UPDATE');sp();j++;continue;}
+      if(lw==='delete'){if(out.trim()){out=out.trimEnd();out+='\n\n';}wr('DELETE');sp();const nx=wAt(j+1);if(nx==='from'){wr('FROM');sp();j+=2;}else j++;continue;}
+      if(lw==='truncate'){if(out.trim()){out=out.trimEnd();out+='\n\n';}wr('TRUNCATE');sp();const nx=wAt(j+1);if(nx==='table'){wr('TABLE');sp();j+=2;}else j++;continue;}
+      // GRANT — keep entire statement on one line, no reformatting
+      if(lw==='grant'){
+        if(out.trim())nl(0);
+        // Consume everything up to and including the semicolon on one line
+        let stmt='GRANT';j++;
+        while(j<ts.length){
+          const gt=ts[j];
+          if(gt.k==='OP'&&gt.v===';'){stmt+=';';j++;break;}
+          stmt+=(gt.k==='STR'||gt.k==='WORD'?(' '+gt.v):gt.v);
+          j++;
+        }
+        wr(stmt);nl(0);
+        continue;
+      }
+      // REVOKE — same single-line treatment
+      if(lw==='revoke'){
+        if(out.trim())nl(0);
+        let stmt='REVOKE';j++;
+        while(j<ts.length){const gt=ts[j];if(gt.k==='OP'&&gt.v===';'){stmt+=';';j++;break;}stmt+=(gt.k==='STR'||gt.k==='WORD'?(' '+gt.v):gt.v);j++;}
+        wr(stmt);nl(0);
+        continue;
+      }
+      // SELECT
+      if(lw==='select'){nl();wr('SELECT');depth++;nl();continue;}
+      // FROM
+      if(lw==='from'){depth=Math.max(0,depth-1);nl(0);wr('FROM');sp();continue;}
+      // JOINs
+      if(['join','left','right','inner','full','cross','natural'].includes(lw)){
+        let ph=lw;let k=j+1;
+        while(k<ts.length&&ts[k].k==='WORD'){const nw=ts[k].v.toLowerCase();if(['join','inner','outer','left','right','full','cross','natural'].includes(nw)){ph+=' '+nw;k++;}else break;}
+        if(ph.includes('join')){nl(0);wr(ph.toUpperCase());sp();j=k;}else{sp();wr(lw);}
+        continue;
+      }
+      // ON/USING
+      if(lw==='on'&&inCase===0){nl(1);wr('ON');sp();continue;}
+      if(lw==='using'){nl(1);wr('USING');sp();continue;}
+      // WHERE/HAVING/SET/VALUES
+      if(lw==='where'){nl(0);wr('WHERE');nl(1);continue;}
+      if(lw==='having'){nl(0);wr('HAVING');nl(1);continue;}
+      if(lw==='set'&&inCase===0){nl(0);wr('SET');nl(1);continue;}
+      if(lw==='values'){nl(0);wr('VALUES');nl(1);continue;}
+      // AND/OR
+      if((lw==='and'||lw==='or')&&inCase===0&&depth===0){nl(0);wr(lw.toUpperCase());sp();continue;}
+      // GROUP BY / ORDER BY
+      if(lw==='group'&&wAt(j+1)==='by'){nl(0);wr('GROUP BY');nl(1);j+=2;continue;}
+      if(lw==='order'&&wAt(j+1)==='by'){nl(0);wr('ORDER BY');nl(1);j+=2;continue;}
+      if(lw==='partition'&&wAt(j+1)==='by'){sp();wr('PARTITION BY');sp();j+=2;continue;}
+      if(lw==='limit'||lw==='offset'){nl(0);wr(lw.toUpperCase());sp();continue;}
+      if(lw==='union'){const nx=wAt(j+1);if(nx==='all'){nl(0);wr('UNION ALL');j+=2;}else{nl(0);wr('UNION');j++;}continue;}
+      if(lw==='with'&&depth===0){if(out.trim()){out=out.trimEnd();out+='\n\n';}wr('WITH');sp();continue;}
+      if(lw==='as'){sp();wr('AS');sp();continue;}
+      sp();wr(v);continue;
+    }
+  }
+  return out.trim() + grantPart;
+}
+// ── SQL keyword set for syntax highlighting ───────────────────────────────────
+const KW=new Set(('SELECT FROM WHERE JOIN LEFT RIGHT INNER OUTER FULL CROSS ON AS AND OR NOT IN EXISTS BETWEEN LIKE ILIKE IS NULL TRUE FALSE CASE WHEN THEN ELSE END INSERT INTO VALUES UPDATE SET DELETE CREATE DROP ALTER TABLE VIEW MATERIALIZED PROCEDURE FUNCTION RETURNS RETURN LANGUAGE PLPGSQL BEGIN DECLARE COMMIT ROLLBACK IF ELSIF LOOP FOR WHILE RAISE NOTICE EXCEPTION USING DISTKEY SORTKEY DISTSTYLE ENCODE WITH UNION ALL INTERSECT EXCEPT ORDER BY GROUP HAVING LIMIT OFFSET DISTINCT COUNT SUM AVG MIN MAX COALESCE NULLIF CAST VARCHAR INTEGER BIGINT FLOAT BOOLEAN DATE TIMESTAMP NUMERIC CHAR TEXT DEFAULT PRIMARY KEY FOREIGN REFERENCES CONSTRAINT UNIQUE CALL EXECUTE TEMP TEMPORARY REPLACE SCHEMA GRANT REVOKE TRUNCATE MERGE TRANSACTION OPEN CLOSE FETCH CURSOR PERFORM VOID RECORD INT INT2 INT4 INT8 BOOL NVL DECODE OVER PARTITION ROWS RANGE UNBOUNDED PRECEDING FOLLOWING CURRENT ROW LEAD LAG RANK DENSE_RANK ROW_NUMBER NTILE RECOMPUTE BACKUP').split(' '));
+
+function hlSQL(sql){
+  let o='',i=0,s=sql,n=sql.length;
+  while(i<n){
+    // Line comment: -- to end of line
+    if(s.slice(i,i+2)==='--'){let e=s.indexOf('\n',i);e=e<0?n:e;o+=`<span class="t-cmt">${esc(s.slice(i,e))}</span>`;i=e;continue;}
+    // Block comment: /* ... */
+    if(s.slice(i,i+2)==='/*'){let e=s.indexOf('*/',i+2);e=e<0?n:e+2;o+=`<span class="t-cmt">${esc(s.slice(i,e))}</span>`;i=e;continue;}
+    // Dollar-quoted string: $$ delimiter only — colour the $$ tokens but
+    // leave the PL/pgSQL body between them unhighlighted so it gets normal
+    // keyword/identifier colouring. We detect $$ at start and just emit it
+    // as a keyword-coloured token, then continue parsing the body normally.
+    if(s[i]==='$'&&s[i+1]==='$'){o+=`<span class="t-kw">$$</span>`;i+=2;continue;}
+    // Single-quoted string: 'value' (handles escaped '' inside)
+    if(s[i]==="'"){let j=i+1;while(j<n){if(s[j]==="'"&&s[j+1]==="'")j+=2;else if(s[j]==="'"){j++;break;}else j++;}o+=`<span class="t-str">${esc(s.slice(i,j))}</span>`;i=j;continue;}
+    // Double-quoted identifier: "schema"
+    if(s[i]==='"'){let j=i+1;while(j<n&&s[j]!=='"')j++;j++;o+=`<span class="t-id">${esc(s.slice(i,j))}</span>`;i=j;continue;}
+    // Numeric literal: must not be preceded by a word character (to avoid matching mid-identifier)
+    if(/[0-9]/.test(s[i])&&(i===0||!/[\w$]/.test(s[i-1]))){let j=i;while(j<n&&/[0-9._]/.test(s[j]))j++;o+=`<span class="t-num">${esc(s.slice(i,j))}</span>`;i=j;continue;}
+    // Word token: keyword, function call, or plain identifier
+    if(/[a-zA-Z_]/.test(s[i])){
+      let j=i;while(j<n&&/[\w$]/.test(s[j]))j++;
+      const w=s.slice(i,j);
+      if(KW.has(w.toUpperCase())){
+        o+=`<span class="t-kw">${esc(w)}</span>`;
+      } else {
+        // Peek ahead past spaces to see if a '(' follows → function call
+        let k=j;while(k<n&&s[k]===' ')k++;
+        o+=s[k]==='('?`<span class="t-fn">${esc(w)}</span>`:esc(w);
+      }
+      i=j;continue;
+    }
+    // Comparison/logical operators: =, <>, !=, >=, <=
+    if('=<>!'.includes(s[i])){let j=i;while(j<n&&'=<>!'.includes(s[j]))j++;o+=`<span class="t-op">${esc(s.slice(i,j))}</span>`;i=j;continue;}
+    // Any other character (whitespace, punctuation, brackets etc.) — pass through
+    o+=esc(s[i]);i++;
+  }
+  return o;
+}
+
+// ── Scripts status panel ───────────────────────────────────────────────────────
+// Shown between welcome screen and detail panel when at least one file is loaded
+// but no object has been selected yet. Displays a card per expected export file
+// showing loaded/missing state and row count.
+function updateScripts(){
+  const loaded=new Set(rows.map(r=>r.object_type));
+  const grid=g('scripts-grid');grid.innerHTML='';
+  let any=false;
+
+  SCRIPT_META.forEach(s=>{
+    const isGrant = s.types.includes('GRANT');
+    // Use server stats for grant detection (works even on grant-only upload)
+    const serverStats = window._ddlStats || {};
+    const isLoaded = isGrant
+      ? (serverStats.total_grants > 0 || rows.some(r=>r.grants&&r.grants.length>0))
+      : s.types.some(t=>loaded.has(t));
+    if(isLoaded)any=true;
+    const count = isGrant
+      ? (serverStats.total_grants || rows.reduce((a,r)=>a+(r.grants?r.grants.length:0),0))
+      : s.types.reduce((a,t)=>a+rows.filter(r=>r.object_type===t).length,0);
+    const row=div('script-row'+(isLoaded?' loaded':' missing'));
+    const top=div('script-row-top');
+    const dot=div('script-dot'+(isLoaded?' loaded':' missing'));
+    const nm=div('script-name');nm.textContent=s.name;
+    const cnt=div('script-count');cnt.textContent=isLoaded?count+' rows':'missing';
+    top.append(dot,nm,cnt);
+    const desc=div('script-desc');desc.textContent=isLoaded?s.desc:'Export '+s.name+'.sql as JSON from QEV2 and load it here.';
+    row.append(top,desc);
+    const btn=document.createElement('button');
+    btn.className='tbtn '+(isLoaded?'clr':'add');
+    btn.style.cssText='height:24px;padding:0 10px;font-size:11px;margin-top:6px;align-self:flex-start';
+    btn.textContent=isLoaded?'↺ Reload':'+ Load file';
+    btn.addEventListener('click',()=>openFile());
+    row.appendChild(btn);
+    grid.appendChild(row);
+  });
+
+  const panel=g('scripts-status');
+  if(any&&!g('det').classList.contains('vis')){
+    panel.style.display='flex';
+    g('welcome').style.display='none';
+  } else if(!any){
+    panel.style.display='none';
+  }
+}
+
+// ── Status bar updater ─────────────────────────────────────────────────────────
+// Updates the bottom status bar and the toolbar file chip.
+// Called after every file load and after clearAll().
+function updateSB(){
+  const total=rows.length,schemas=Object.keys(tree).length;
+  g('sb-obj').textContent=total.toLocaleString()+' objects';
+
+  const se=g('sb-sch'),vr=g('sb-sep2');
+  if(schemas>0){
+    se.textContent=schemas+' schema'+(schemas>1?'s':'');
+    se.style.display='';vr.style.display='';
+  } else {
+    se.style.display='none';vr.style.display='none';
+  }
+
+  // Toolbar file chip: shows "N file(s)" when data is loaded
+  // file chip removed — count shown in status bar only
+  // Status bar right side: last two filenames separated by ·
+  g('sb-f').textContent=files.slice(-2).join('  ·  ');
+}
+
+// ── Auto-load preloaded data from server data/ folder ────────────────────────
+// If the server found JSON files in data/ at startup, fetch and populate immediately
+(function autoLoad(){
+  if(location.protocol==='file:')return; // file:// mode — no server
+  fetch('/api/startup').then(r=>r.json()).then(d=>{
+    if(d.preloaded&&d.rows&&d.rows.length>0){
+      rows=d.rows;
+      buildTree();renderTree('');updateSB();updateScripts();
+      g('drop-hint').style.display='none';
+      files=['data/ (auto-loaded)'];
+      // fchip removed
+      dbg(`Auto-loaded ${d.count} objects from data/ folder`,'ok');
+      fetch('/api/ddl-stats').then(r=>r.json()).then(s=>{window._ddlStats=s;}).catch(()=>{});
+    }
+  }).catch(()=>{});
+})();
+// Allows the user to drag the right edge of the left panel to resize it.
+// Constrained to [160px, 520px] to prevent the panel from collapsing entirely
+// or pushing the detail panel off screen.
+(()=>{
+  const h=g('rz'),l=g('left');
+  let drag=false,sx,sw;
+  h.addEventListener('mousedown',e=>{
+    drag=true;sx=e.clientX;sw=l.offsetWidth;
+    document.body.style.cursor='col-resize';
+    document.body.style.userSelect='none';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!drag)return;
+    l.style.width=Math.max(160,Math.min(520,sw+(e.clientX-sx)))+'px';
+  });
+  document.addEventListener('mouseup',()=>{
+    if(!drag)return;
+    drag=false;
+    document.body.style.cursor='';
+    document.body.style.userSelect='';
+  });
+})();
+
+// ── DOM utility helpers ────────────────────────────────────────────────────────
+// div(cls)   — creates a <div> with the given CSS class string (or no class if empty)
+// g(id)      — shorthand for document.getElementById()
+// esc(s)     — HTML-escapes a string for safe insertion via innerHTML
+//              Converts & → &amp;, < → &lt;, > → &gt;
+//              Used everywhere text from row data is inserted into HTML strings.
+// sh(p, lbl) — appends a section header (.sec-hdr with .sec-lbl + .sec-line) to p
+function div(cls){const e=document.createElement('div');if(cls)e.className=cls;return e;}
+function g(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function sh(p,lbl){
+  const x=div('sec-hdr');
+  x.append(Object.assign(div('sec-lbl'),{textContent:lbl}),div('sec-line'));
+  p.appendChild(x);
+}
+
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// SP DATA FLOW ENGINE v3 — mirrors SQL Canvas reference exactly
+// Same coordinate system, same drawing, same layout algorithm
+// ═══════════════════════════════════════════════════════════════════
+
+// Node themes — identical to reference
+const FLOW_THEMES={
+  source:   {bg:'#f0f6fb',border:'#0078d4',stripe:'#0078d4',iconBg:'#deecf9',label:'TABLE',   icon:'⊞'},
+  temp:     {bg:'#fef5ef',border:'#ca5010',stripe:'#ca5010',iconBg:'#fce4d6',label:'TEMP',     icon:'⚙'},
+  transform:{bg:'#f4effc',border:'#5c2d91',stripe:'#5c2d91',iconBg:'#ede4f5',label:'CTE',      icon:'◈'},
+  target:   {bg:'#edf7ed',border:'#107c10',stripe:'#107c10',iconBg:'#dff6dd',label:'TARGET',   icon:'▤'},
+  control:  {bg:'#fff8f0',border:'#c77b1a',stripe:'#c77b1a',iconBg:'#fdebd0',label:'AUDIT',    icon:'◎'},
+};
+const CONTROL_NAME_PAT=/^(audit|log|error_log|job|execution|notification|email_notify|housekeeping)/i;
+const FNW=192,FNH=72;
+
+// State
+let _fn=[],_fe=[],_fnm={};
+let _fvp={x:0,y:0,scale:1};   // origin = canvas centre (matches reference)
+let _fdir='LR';
+let _fcv=null,_fctx=null;
+let _fhov=null,_fhchain=null,_fsel=null;
+let _fdrag=null,_fdragOff={x:0,y:0},_fdragMoved=false;
+let _fpan={active:false,sx:0,sy:0,ox:0,oy:0};
+let _frow=null,_fraf=false;
+let _fdotCache=null,_fdotScale=0;
+let _fPanMode=false;
+let _fSelGroup=new Set(),_fGroupDrag=false,_fGroupDragOffsets=[];
+let _fRubber=null;
+const _fRGB={};
+
+function fH2rgb(h){if(_fRGB[h])return _fRGB[h];const v=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];_fRGB[h]=v;return v;}
+Object.values(FLOW_THEMES).forEach(t=>fH2rgb(t.border));
+
+// ── Coordinate system: CENTRE-ORIGIN (matches reference w2s/s2w) ──
+function fw2s(wx,wy){return{x:wx*_fvp.scale+_fvp.x+_fcv.width/2, y:wy*_fvp.scale+_fvp.y+_fcv.height/2};}
+function fs2w(sx,sy){return{x:(sx-_fcv.width/2-_fvp.x)/_fvp.scale, y:(sy-_fcv.height/2-_fvp.y)/_fvp.scale};}
+
+// ── Rounded rect helper (matches reference rr()) ─────────────────
+function fRR(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+// ── Background: white + dot pattern (matches reference) ──────────
+function fDrawBg(){
+  _fctx.fillStyle='#ffffff';_fctx.fillRect(0,0,_fcv.width,_fcv.height);
+  if(!_fn.length)return;
+  const base=24;let sp=base*_fvp.scale;
+  while(sp<10)sp*=2;while(sp>48)sp/=2;
+  const sk=Math.round(sp*4)/4;
+  if(_fdotScale!==sk){
+    _fdotScale=sk;
+    const sz=Math.round(sp),pc=document.createElement('canvas');
+    pc.width=sz;pc.height=sz;
+    const px=pc.getContext('2d');
+    px.fillStyle='#dbd9d7';px.beginPath();px.arc(sz/2,sz/2,1.1,0,Math.PI*2);px.fill();
+    _fdotCache=_fctx.createPattern(pc,'repeat');
+  }
+  const ox=((_fvp.x+_fcv.width/2)%sp+sp)%sp;
+  const oy=((_fvp.y+_fcv.height/2)%sp+sp)%sp;
+  _fctx.save();_fctx.translate(ox-sp/2,oy-sp/2);
+  _fctx.fillStyle=_fdotCache;
+  _fctx.fillRect(-sp,-sp,_fcv.width+sp*2,_fcv.height+sp*2);
+  _fctx.restore();
+}
+
+// ── Draw one node — exact reference drawNode() ────────────────────
+function fDrawNode(n){
+  const s=fw2s(n.x-n.w/2,n.y-n.h/2);
+  const sw=n.w*_fvp.scale,sh=n.h*_fvp.scale;
+  if(s.x+sw<0||s.x>_fcv.width||s.y+sh<0||s.y>_fcv.height)return;
+  const th=FLOW_THEMES[n.type]||FLOW_THEMES.source;
+  const isHov=_fhov&&_fhov.id===n.id;
+  const inChain=_fhchain&&_fhchain.has(n.id)&&!isHov;
+  const isSel=_fSelGroup.has(n.id);
+  const active=isHov||isSel||inChain;
+  const [rb,gb,bb]=fH2rgb(th.border);
+  // Shadow + fill (reference exact)
+  _fctx.save();
+  _fctx.shadowColor=active?`rgba(${rb},${gb},${bb},.22)`:'rgba(0,0,0,.09)';
+  _fctx.shadowBlur=active?16:6;_fctx.shadowOffsetY=active?3:1.5;
+  _fctx.fillStyle='#fff';fRR(_fctx,s.x,s.y,sw,sh,4);_fctx.fill();
+  _fctx.restore();
+  _fctx.fillStyle=active?th.bg:'#fff';fRR(_fctx,s.x,s.y,sw,sh,4);_fctx.fill();
+  _fctx.strokeStyle=active?th.border:`rgba(${rb},${gb},${bb},.28)`;
+  _fctx.lineWidth=active?1.8:1;fRR(_fctx,s.x,s.y,sw,sh,4);_fctx.stroke();
+  // Left stripe (reference quadraticCurveTo approach)
+  const stW=4*_fvp.scale;
+  _fctx.fillStyle=th.stripe;_fctx.save();_fctx.beginPath();
+  _fctx.moveTo(s.x,s.y+4);_fctx.quadraticCurveTo(s.x,s.y,s.x+4,s.y);
+  _fctx.lineTo(s.x+stW,s.y);_fctx.lineTo(s.x+stW,s.y+sh);
+  _fctx.lineTo(s.x+4,s.y+sh);_fctx.quadraticCurveTo(s.x,s.y+sh,s.x,s.y+sh-4);
+  _fctx.closePath();_fctx.fill();_fctx.restore();
+  if(_fvp.scale<0.2)return;
+  // Icon circle
+  if(_fvp.scale>0.4){
+    const ir=15*_fvp.scale;
+    _fctx.beginPath();_fctx.arc(s.x,s.y,ir,0,Math.PI*2);
+    _fctx.fillStyle=th.iconBg;_fctx.fill();
+    _fctx.strokeStyle=th.border;_fctx.lineWidth=1;
+    _fctx.beginPath();_fctx.arc(s.x,s.y,ir,0,Math.PI*2);_fctx.stroke();
+    _fctx.font=`${Math.max(11,13*_fvp.scale)}px Segoe UI,sans-serif`;
+    _fctx.textAlign='center';_fctx.textBaseline='middle';
+    _fctx.fillStyle=th.border;_fctx.fillText(th.icon,s.x,s.y);
+    _fctx.textBaseline='alphabetic';
+  }
+  // Type badge (top-right)
+  if(_fvp.scale>0.5){
+    const bfs=Math.max(7,8*_fvp.scale);
+    _fctx.font=`500 ${bfs}px Segoe UI,sans-serif`;
+    _fctx.fillStyle=active?th.border:`rgba(${rb},${gb},${bb},.5)`;
+    _fctx.textAlign='right';_fctx.textBaseline='top';
+    _fctx.fillText(th.label,s.x+sw-5*_fvp.scale,s.y+4*_fvp.scale);
+    _fctx.textBaseline='alphabetic';
+  }
+  // Text: schema (small) + table name (bold)
+  const padL=12*_fvp.scale,cx2=s.x+stW+padL,maxW=sw-stW-padL-8*_fvp.scale;
+  const rawLabel=n.label.replace(/\n/g,' ').trim();
+  const tableName=rawLabel.includes('.')?rawLabel.split('.').pop():rawLabel;
+  if(n.schema&&_fvp.scale>0.45){
+    const sfs=Math.max(9,11*_fvp.scale);
+    _fctx.font=`400 ${sfs}px Segoe UI,sans-serif`;
+    _fctx.fillStyle=active?th.border:`rgba(${rb},${gb},${bb},.6)`;
+    _fctx.textAlign='left';
+    let sl=n.schema;while(_fctx.measureText(sl).width>maxW&&sl.length>2)sl=sl.slice(0,-1);
+    if(sl!==n.schema)sl=sl.slice(0,-1)+'\u2026';
+    _fctx.fillText(sl,cx2,s.y+sh*0.42);
+  }
+  const nfs=Math.max(11,13*_fvp.scale);
+  _fctx.font=`600 ${nfs}px Segoe UI,sans-serif`;
+  _fctx.fillStyle=active?'#111':'#1a1a1a';_fctx.textAlign='left';
+  let tl=tableName;while(_fctx.measureText(tl).width>maxW&&tl.length>2)tl=tl.slice(0,-1);
+  if(tl.length<tableName.length)tl=tl.slice(0,-1)+'\u2026';
+  _fctx.fillText(tl,cx2,n.schema&&_fvp.scale>0.45?s.y+sh*0.72:s.y+sh*0.62);
+  // Selection ring
+  if(isSel){_fctx.strokeStyle=th.border;_fctx.lineWidth=2.5;fRR(_fctx,s.x-1.5,s.y-1.5,sw+3,sh+3,5);_fctx.stroke();}
+  // Hover port dot
+  if(isHov&&_fvp.scale>0.4){
+    _fctx.beginPath();_fctx.arc(s.x+sw,s.y+sh/2,5*_fvp.scale,0,Math.PI*2);_fctx.fillStyle=th.border;_fctx.fill();
+    _fctx.beginPath();_fctx.arc(s.x+sw,s.y+sh/2,3*_fvp.scale,0,Math.PI*2);_fctx.fillStyle='#fff';_fctx.fill();
+  }
+}
+
+// ── Port + bezier helpers (reference exact) ───────────────────────
+function fGetPort(node,side,tx,ty){
+  const s=fw2s(node.x-node.w/2,node.y-node.h/2);
+  const sw=node.w*_fvp.scale,sh=node.h*_fvp.scale;
+  const cx=s.x+sw/2,cy=s.y+sh/2;
+  if(tx===undefined){
+    if(side==='right')return{x:s.x+sw,y:cy};if(side==='left')return{x:s.x,y:cy};
+    if(side==='bottom')return{x:cx,y:s.y+sh};if(side==='top')return{x:cx,y:s.y};
+    return{x:cx,y:cy};
+  }
+  const SL=0.62,MG=sw*0.12;
+  if(side==='right'||side==='left'){const ex=side==='right'?s.x+sw:s.x;const raw=cy+(ty-cy)*SL;return{x:ex,y:Math.max(s.y+MG,Math.min(s.y+sh-MG,raw))};}
+  if(side==='top'||side==='bottom'){const ey=side==='bottom'?s.y+sh:s.y;const raw=cx+(tx-cx)*SL;return{x:Math.max(s.x+MG,Math.min(s.x+sw-MG,raw)),y:ey};}
+  return{x:cx,y:cy};
+}
+function fGetBestPorts(fn,tn){
+  const dx=tn.x-fn.x,dy=tn.y-fn.y,adx=Math.abs(dx),ady=Math.abs(dy);
+  const ratio=adx>1?ady/adx:Infinity;
+  let fs,ts;
+  if(ratio<0.55){if(dx>=0){fs='right';ts='left';}else{fs=dy>=0?'bottom':'top';ts=dy>=0?'top':'bottom';}}
+  else if(ratio>1.8){fs=dy>=0?'bottom':'top';ts=dy>=0?'top':'bottom';}
+  else{if(dx>=0){fs='right';ts='left';if(ady>adx*1.2){fs=dy>=0?'bottom':'top';ts=dy>=0?'top':'bottom';}}else{fs=dy>=0?'bottom':'top';ts=dy>=0?'top':'bottom';}}
+  return{fs,ts};
+}
+function fGetBezier(fp,tp,fs,ts){
+  const dist=Math.sqrt((tp.x-fp.x)**2+(tp.y-fp.y)**2);
+  const vert=fs==='top'||fs==='bottom';
+  const bend=Math.min(Math.max(dist*(vert?0.38:0.44),50*_fvp.scale),280*_fvp.scale);
+  const tang={right:{x:1,y:0},left:{x:-1,y:0},bottom:{x:0,y:1},top:{x:0,y:-1}};
+  const ft=tang[fs],tt=tang[ts];
+  return{cp1x:fp.x+ft.x*bend,cp1y:fp.y+ft.y*bend,cp2x:tp.x+tt.x*bend,cp2y:tp.y+tt.y*bend};
+}
+
+// ── Draw edge line ────────────────────────────────────────────────
+function fDrawEdgeLine(e){
+  const fn=_fnm[e.from],tn=_fnm[e.to];if(!fn||!tn)return;
+  const{fs,ts}=fGetBestPorts(fn,tn);
+  const fsc=fw2s(fn.x,fn.y),tsc=fw2s(tn.x,tn.y);
+  const fp=fGetPort(fn,fs,tsc.x,tsc.y),tp=fGetPort(tn,ts,fsc.x,fsc.y);
+  const inChain=_fhchain&&_fhchain.has(fn.id)&&_fhchain.has(tn.id);
+  const selActive=!_fhchain&&_fsel&&(_fsel.id===fn.id||_fsel.id===tn.id);
+  const active=inChain||selActive;
+  const th=FLOW_THEMES[fn.type]||FLOW_THEMES.source;
+  const arrowOff=active?11:9;
+  const tang={right:{x:1,y:0},left:{x:-1,y:0},bottom:{x:0,y:1},top:{x:0,y:-1}};
+  const toDir=tang[ts];
+  const tpStop={x:tp.x-toDir.x*arrowOff,y:tp.y-toDir.y*arrowOff};
+  _fctx.save();_fctx.beginPath();_fctx.moveTo(fp.x,fp.y);
+  if(_fvp.scale<0.25){_fctx.lineTo(tpStop.x,tpStop.y);}
+  else{const{cp1x,cp1y,cp2x,cp2y}=fGetBezier(fp,tpStop,fs,ts);_fctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,tpStop.x,tpStop.y);}
+  _fctx.strokeStyle=active?th.border:'#bbb7b3';_fctx.lineWidth=active?2.2:1.4;
+  _fctx.stroke();_fctx.restore();
+  // Edge label
+  if(e.label&&_fvp.scale>0.45){
+    const mx=(fp.x+tp.x)/2,my=(fp.y+tp.y)/2-8*_fvp.scale;
+    const fs2=Math.max(8,9*_fvp.scale);
+    _fctx.font=`600 ${fs2}px Consolas,monospace`;
+    _fctx.textAlign='center';_fctx.textBaseline='middle';
+    _fctx.fillStyle=active?th.border:'#9a9693';
+    _fctx.fillText(e.label,mx,my);_fctx.textBaseline='alphabetic';
+  }
+}
+
+// ── Draw arrowhead ────────────────────────────────────────────────
+function fDrawArrow(tip,ang,color){
+  const L=10,W2=5,px=Math.sin(ang)*W2,py=-Math.cos(ang)*W2;
+  _fctx.beginPath();_fctx.moveTo(tip.x,tip.y);
+  _fctx.lineTo(tip.x-L*Math.cos(ang)+px,tip.y-L*Math.sin(ang)+py);
+  _fctx.lineTo(tip.x-L*Math.cos(ang)-px,tip.y-L*Math.sin(ang)-py);
+  _fctx.closePath();_fctx.fillStyle=color;_fctx.fill();
+}
+function fDrawEdgeArrow(e){
+  const fn=_fnm[e.from],tn=_fnm[e.to];if(!fn||!tn)return;
+  const{fs,ts}=fGetBestPorts(fn,tn);
+  const fsc=fw2s(fn.x,fn.y),tsc=fw2s(tn.x,tn.y);
+  const fp=fGetPort(fn,fs,tsc.x,tsc.y),tp=fGetPort(tn,ts,fsc.x,fsc.y);
+  const inChain=_fhchain&&_fhchain.has(fn.id)&&_fhchain.has(tn.id);
+  const selActive=!_fhchain&&_fsel&&(_fsel.id===fn.id||_fsel.id===tn.id);
+  const active=inChain||selActive;
+  const th=FLOW_THEMES[fn.type]||FLOW_THEMES.source;
+  const{cp1x,cp1y,cp2x,cp2y}=fGetBezier(fp,tp,fs,ts);
+  const tdx=tp.x-cp2x,tdy=tp.y-cp2y;
+  const ang=Math.abs(tdx)<0.01&&Math.abs(tdy)<0.01?Math.atan2(tp.y-fp.y,tp.x-fp.x):Math.atan2(tdy,tdx);
+  fDrawArrow(tp,ang,active?th.border:'#666260');
+}
+
+// ── Main render ───────────────────────────────────────────────────
+function fRender(){
+  _fraf=false;if(!_fcv||!_fctx)return;
+  _fhchain=(_fhov&&!_fdrag&&!_fGroupDrag)?fBuildChain(_fhov.id):null;
+  fDrawBg();
+  // Pass 1: edge lines
+  _fe.forEach(e=>{
+    const inC=!_fhchain||(_fhchain.has(e.from)&&_fhchain.has(e.to));
+    if(!inC){_fctx.save();_fctx.globalAlpha=0.35;}
+    fDrawEdgeLine(e);if(!inC)_fctx.restore();
+  });
+  // Pass 2: nodes
+  _fn.forEach(n=>{
+    const inC=!_fhchain||_fhchain.has(n.id);
+    if(!inC){_fctx.save();_fctx.globalAlpha=0.4;}
+    fDrawNode(n);if(!inC)_fctx.restore();
+  });
+  // Pass 3: arrowheads
+  if(_fvp.scale>=0.12)_fe.forEach(e=>{
+    const inC=!_fhchain||(_fhchain.has(e.from)&&_fhchain.has(e.to));
+    if(!inC){_fctx.save();_fctx.globalAlpha=0.35;}
+    fDrawEdgeArrow(e);if(!inC)_fctx.restore();
+  });
+  // Pass 4: rubber-band
+  if(_fRubber){
+    const x=Math.min(_fRubber.sx,_fRubber.ex),y=Math.min(_fRubber.sy,_fRubber.ey);
+    const w=Math.abs(_fRubber.ex-_fRubber.sx),h=Math.abs(_fRubber.ey-_fRubber.sy);
+    _fctx.save();_fctx.fillStyle='rgba(0,120,212,0.06)';_fctx.fillRect(x,y,w,h);
+    _fctx.strokeStyle='rgba(0,120,212,0.7)';_fctx.lineWidth=1.5;_fctx.setLineDash([5,3]);
+    _fctx.strokeRect(x,y,w,h);_fctx.setLineDash([]);_fctx.restore();
+  }
+}
+function fScheduleRender(){if(_fraf)return;_fraf=true;requestAnimationFrame(fRender);}
+
+// ── Chain / hover ─────────────────────────────────────────────────
+function fBuildChain(nid){
+  const s=new Set([nid]);const up=[nid],dn=[nid];
+  while(up.length){const c=up.pop();_fe.forEach(e=>{if(e.to===c&&!s.has(e.from)){s.add(e.from);up.push(e.from);}});}
+  while(dn.length){const c=dn.pop();_fe.forEach(e=>{if(e.from===c&&!s.has(e.to)){s.add(e.to);dn.push(e.to);}});}
+  return s;
+}
+function fNodeAt(sx,sy){
+  const{x:wx,y:wy}=fs2w(sx,sy);
+  return _fn.find(n=>wx>=n.x-n.w/2&&wx<=n.x+n.w/2&&wy>=n.y-n.h/2&&wy<=n.y+n.h/2)||null;
+}
+
+// ── Fit view ──────────────────────────────────────────────────────
+function fFit(){
+  if(!_fn.length||!_fcv)return;
+  const mnx=Math.min(..._fn.map(n=>n.x-n.w/2)),mxx=Math.max(..._fn.map(n=>n.x+n.w/2));
+  const mny=Math.min(..._fn.map(n=>n.y-n.h/2)),mxy=Math.max(..._fn.map(n=>n.y+n.h/2));
+  const pw=mxx-mnx+80,ph=mxy-mny+80;
+  const sc=Math.min(_fcv.width/pw,_fcv.height/ph,1.5);
+  _fvp.scale=sc;
+  // Centre on the graph (vp is offset from canvas centre)
+  _fvp.x=-((mnx+mxx)/2)*sc;
+  _fvp.y=-((mny+mxy)/2)*sc;
+  fUpdZoom();fScheduleRender();
+}
+function fUpdZoom(){const el=document.getElementById('flow-zoom-pct');if(el)el.textContent=Math.round(_fvp.scale*100)+'%';}
+function fDoZoom(factor,mx,my){
+  const ns=Math.max(0.08,Math.min(4,_fvp.scale*factor));
+  // Zoom toward mouse position
+  _fvp.x=(mx-_fcv.width/2)-((mx-_fcv.width/2)-_fvp.x)*(ns/_fvp.scale);
+  _fvp.y=(my-_fcv.height/2)-((my-_fcv.height/2)-_fvp.y)*(ns/_fvp.scale);
+  _fvp.scale=ns;fUpdZoom();fScheduleRender();
+}
+
+// ── Tooltip ───────────────────────────────────────────────────────
+function fShowTip(node,cx,cy){
+  const tip=document.getElementById('flow-tip');if(!tip)return;
+  const lbl=node.label.includes('.')?node.label:((node.schema?node.schema+'.':'')+node.label);
+  tip.textContent=lbl.replace(/\n/g,'');
+  // Show first so offsetWidth is valid, then position
+  tip.style.display='block';tip.style.left='-9999px';tip.style.top='-9999px';
+  const tw=tip.offsetWidth;
+  const ox=14,oy=-36;let x=cx+ox,y=cy+oy;
+  if(x+tw>window.innerWidth-8)x=cx-tw-ox;if(y<8)y=cy+16;
+  tip.style.left=x+'px';tip.style.top=y+'px';
+}
+function fHideTip(){const tip=document.getElementById('flow-tip');if(tip)tip.style.display='none';}
+
+// ── Node detail panel ─────────────────────────────────────────────
+function fShowNodeDetail(n){
+  _fsel=n;
+  const ins=_fe.filter(e=>e.to===n.id).map(e=>({node:_fnm[e.from],label:e.label,type:(_fnm[e.from]||{}).type||'source'})).filter(e=>e.node);
+  const outs=_fe.filter(e=>e.from===n.id).map(e=>({node:_fnm[e.to],label:e.label,type:(_fnm[e.to]||{}).type||'target'})).filter(e=>e.node);
+  const th=FLOW_THEMES[n.type]||FLOW_THEMES.source;
+  const lbl=(n.schema?n.schema+'.':'')+n.label.split('.').pop();
+  const panel=document.getElementById('flow-node-detail');
+  panel.innerHTML=
+    `<div class="nd-header">
+      <div>
+        <div class="nd-title">${esc(lbl)}</div>
+        <span class="nd-type-badge" style="background:${th.iconBg};color:${th.border}">
+          <span style="font-size:11px">${th.icon}</span>${th.label}
+        </span>
+      </div>
+      <button class="nd-close" onclick="closeFlowDetail()">✕</button>
+    </div>
+    <div class="nd-body">
+      ${n.schema?`<div style="margin-bottom:8px"><div class="nd-section">Schema</div><span class="nd-pill" style="background:${th.iconBg};color:${th.border}">${esc(n.schema)}</span></div>`:''}
+      ${ins.length?`<div><div class="nd-section">Reads from (${ins.length})</div><div class="nd-pills">${ins.map(({node:nd,label:lb,type:tp})=>{const t2=FLOW_THEMES[tp]||FLOW_THEMES.source;return `<span class="nd-pill" style="background:${t2.iconBg};color:${t2.border}" onclick="fNavToNode('${esc(nd.id)}')">${esc(nd.label.split('.').pop())}${lb?' · '+lb:''}</span>`;}).join('')}</div></div>`:''}
+      ${outs.length?`<div><div class="nd-section">Writes to (${outs.length})</div><div class="nd-pills">${outs.map(({node:nd,label:lb,type:tp})=>{const t2=FLOW_THEMES[tp]||FLOW_THEMES.source;return `<span class="nd-pill" style="background:${t2.iconBg};color:${t2.border}" onclick="fNavToNode('${esc(nd.id)}')">${esc(nd.label.split('.').pop())}${lb?' · '+lb:''}</span>`;}).join('')}</div></div>`:''}
+      ${!n.schema&&!ins.length&&!outs.length?'<span style="color:#a19f9d;font-size:11px">No connections found</span>':''}
+    </div>`;
+  panel.style.display='block';fScheduleRender();
+}
+function fNavToNode(id){const n=_fnm[id];if(!n){_fsel=null;fScheduleRender();return;}_fhov=n;fShowNodeDetail(n);fScheduleRender();}
+function closeFlowDetail(){document.getElementById('flow-node-detail').style.display='none';_fsel=null;_fhov=null;_fhchain=null;fScheduleRender();}
+
+// ── SQL Parser (identical logic to reference) ─────────────────────
+function parseSpFlow(ddl){
+  let sql=ddl.replace(/--[^\n]*/g,' ').replace(/\/\*[\s\S]*?\*\//g,' ');
+  sql=sql.replace(/\$([^$]*)\$([\s\S]*?)\$\1\$/g,(_,__,body)=>' '+body+' ');
+  sql=sql.replace(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:PROCEDURE|FUNCTION)\s+[\w.$"]+\s*\([^)]*\)\s*(?:NONATOMIC\s*)?(?:RETURNS\s+\S+\s*)?(?:LANGUAGE\s+\w+\s*)?(?:AS\s*)?/gi,' ');
+  sql=sql.replace(/\b(?:NONATOMIC|LANGUAGE|SECURITY|VOLATILE|STABLE|STRICT|IMMUTABLE)\b\s*\w*/gi,' ');
+  sql=sql.replace(/\bBEGIN\b/gi,' ').replace(/\bEND\s*;/gi,' ');
+  const nm=new Map(),el=[];
+  function addN(name,type){
+    let clean=name.replace(/["\[\]]/g,'');
+    let key=clean.toLowerCase().split('.').pop();
+    let schema=clean.includes('.')?clean.split('.')[0].toLowerCase():'';
+    if(type==='source'&&CONTROL_NAME_PAT.test(key))type='control';
+    if(!nm.has(key)){nm.set(key,{id:key,label:clean,type,schema,col:0,x:0,y:0,w:FNW,h:FNH});}
+    else{const ex=nm.get(key);if(ex.type==='source'&&type!=='source')ex.type=type;}
+    return key;
+  }
+  const toks=sql.split(/([\s(),;])/).map(t=>t.trim()).filter(t=>t.length>0);
+  let ct=null,mt=null,pd=0;
+  for(let i=0;i<toks.length;i++){
+    const t=toks[i].toUpperCase();
+    if(t==='TABLE'&&i>0&&(toks[i-1].toUpperCase()==='TEMP'||toks[i-1].toUpperCase()==='TEMPORARY')){let n=toks[i+1];if(n&&n.toUpperCase()==='IF'&&i+4<toks.length&&toks[i+2].toUpperCase()==='NOT'&&toks[i+3].toUpperCase()==='EXISTS')n=toks[i+4];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/))addN(n,'temp');}
+    else if(t==='TABLE'&&i>=2&&toks[i-1].toUpperCase()==='EXISTS'&&toks[i-2].toUpperCase()==='IF'){const n=toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/)&&!nm.has(n.toLowerCase()))addN(n,'temp');}
+    else if(t==='INTO'&&i>0&&toks[i-1].toUpperCase()==='INSERT'){const n=toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/))addN(n,'target');}
+    else if(t==='UPDATE'){const n=toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/))addN(n,'target');}
+    else if(t==='DELETE'&&i+2<toks.length&&toks[i+1].toUpperCase()==='FROM'){const n=toks[i+2];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/))addN(n,'target');}
+    else if(t==='TRUNCATE'){const n=toks[i+1]==='TABLE'?toks[i+2]:toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/))addN(n,'target');}
+  }
+  pd=0;
+  for(let i=0;i<toks.length;i++){
+    const t=toks[i].toUpperCase();
+    if(t==='(')pd++;if(t===')')pd--;if(t===';'){ct=null;mt=null;pd=0;}
+    if(t==='TABLE'&&i>0&&(toks[i-1].toUpperCase()==='TEMP'||toks[i-1].toUpperCase()==='TEMPORARY')){let n=toks[i+1];if(n&&n.toUpperCase()==='IF'&&i+4<toks.length&&toks[i+2].toUpperCase()==='NOT'&&toks[i+3].toUpperCase()==='EXISTS')n=toks[i+4];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/)){ct=addN(n,'temp');mt=ct;}}
+    else if(t==='INTO'&&i>0&&toks[i-1].toUpperCase()==='INSERT'){const n=toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/)){ct=addN(n,'target');mt=ct;}}
+    else if(t==='UPDATE'){const n=toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/)){ct=addN(n,'target');mt=ct;}}
+    else if(t==='DELETE'&&i+2<toks.length&&toks[i+1].toUpperCase()==='FROM'){const n=toks[i+2];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/)){ct=addN(n,'target');mt=ct;}}
+    else if(t==='TRUNCATE'){const n=toks[i+1]==='TABLE'?toks[i+2]:toks[i+1];if(n&&n.match(/^[a-zA-Z0-9_."#]+$/)){ct=addN(n,'target');mt=ct;}}
+    else if(t==='SELECT'&&pd===0){if(mt!==null)ct=mt;}
+    if(t==='FROM'||t==='JOIN'){
+      const src=toks[i+1];
+      const skip=['SELECT','WHERE','LATERAL','SET','EXISTS','INFORMATION_SCHEMA'];
+      const bad=!src||!src.match(/^[a-zA-Z0-9_."#]+$/)||skip.includes(src.toUpperCase())||/^(v_|p_|l_|var_)/i.test(src);
+      if(!bad){const sk=addN(src,'source');if(ct&&sk!==ct&&!el.find(e=>e.from===sk&&e.to===ct))el.push({from:sk,to:ct,label:t==='JOIN'?'JOIN':'FROM'});}
+    }
+  }
+  return{nodes:Array.from(nm.values()),edges:el};
+}  // end parseSpFlow
+
+// ── Level assignment (topological) ───────────────────────────────
+function assignFlowLevels(nodes,edges){
+  const nm={};nodes.forEach(n=>{nm[n.id]=n;});
+  const inDeg={},adj={};nodes.forEach(n=>{inDeg[n.id]=0;adj[n.id]=[];});
+  edges.forEach(e=>{if(inDeg[e.to]!==undefined)inDeg[e.to]++;if(adj[e.from])adj[e.from].push(e.to);});
+  nodes.forEach(n=>{n.col=inDeg[n.id]===0?0:-1;});
+  const q=[];nodes.forEach(n=>{if(n.col===0)q.push(n.id);});
+  while(q.length){const id=q.shift();adj[id].forEach(tid=>{if(nm[tid]&&nm[tid].col===-1){nm[tid].col=(nm[id].col||0)+1;q.push(tid);}});}
+  nodes.forEach(n=>{if(n.col===-1)n.col=1;});
+  const uc=[...new Set(nodes.map(n=>n.col))].sort((a,b)=>a-b);
+  const cr={};uc.forEach((c,i)=>cr[c]=i);
+  nodes.forEach(n=>{n.col=cr[n.col];});
+}
+
+// ── Layout: elliptical (schemaGroupLayout from reference) ─────────
+function layoutFlowNodes(nodes,edges,dir){
+  const TB=dir==='TB';
+  const BASE_MAIN_GAP=TB?(FNH+120):(FNW+140);
+  const BASE_CROSS_GAP=TB?(FNW+80):(FNH+52);
+  const MIN_MAIN_GAP=50;
+  const byCol={};nodes.forEach(n=>{(byCol[n.col]=byCol[n.col]||[]).push(n);});
+  const colKeys=Object.keys(byCol).map(Number).sort((a,b)=>a-b);
+  const colH={};colKeys.forEach(col=>{const ns=byCol[col];colH[col]=ns.length*BASE_CROSS_GAP+Math.max(0,ns.length-1)*4;});
+  const colBulge={};colKeys.forEach(col=>{const N=byCol[col].length;colBulge[col]=N>2?N*13:0;});
+  const colX={};colX[colKeys[0]]=colBulge[colKeys[0]];
+  for(let i=1;i<colKeys.length;i++){const prev=colKeys[i-1],cur=colKeys[i];const maxH=Math.max(colH[prev],colH[cur]);const gap=BASE_MAIN_GAP+Math.max(0,(maxH-300)*0.15)+MIN_MAIN_GAP+colBulge[cur];colX[cur]=colX[prev]+gap;}
+  const xs=colKeys.map(c=>colX[c]);const midX=(Math.min(...xs)+Math.max(...xs))/2;colKeys.forEach(col=>{colX[col]-=midX;});
+  colKeys.forEach(col=>{
+    const ns=byCol[col],N=ns.length,mb=colBulge[col],cx=colX[col],tot=colH[col];
+    let cur=-tot/2;
+    ns.forEach((nd,i)=>{const t=N>1?(i/(N-1))*2-1:0;if(TB){nd.y=cx-mb*Math.sqrt(1-t*t);nd.x=cur;}else{nd.x=cx-mb*Math.sqrt(1-t*t);nd.y=cur;}cur+=BASE_CROSS_GAP+4;});
+  });
+  // Gravity sort
+  colKeys.forEach(col=>{
+    const ns=byCol[col];if(ns.length<2)return;
+    ns.forEach(nd=>{const vs=[];edges.forEach(e=>{if(e.from===nd.id){const t=_fnm[e.to]||nodes.find(n=>n.id===e.to);if(t&&t.col!==col)vs.push(TB?t.x:t.y);}if(e.to===nd.id){const f=_fnm[e.from]||nodes.find(n=>n.id===e.from);if(f&&f.col!==col)vs.push(TB?f.x:f.y);}});nd._grav=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:(TB?nd.x:nd.y);});
+    ns.sort((a,b)=>a._grav-b._grav);
+    const tot=colH[col],N=ns.length,mb=colBulge[col],cx=colX[col];let cur=-tot/2;
+    ns.forEach((nd,i)=>{const t=N>1?(i/(N-1))*2-1:0;if(TB){nd.y=cx-mb*Math.sqrt(1-t*t);nd.x=cur;}else{nd.x=cx-mb*Math.sqrt(1-t*t);nd.y=cur;}cur+=BASE_CROSS_GAP+4;});
+  });
+  // Relaxation
+  for(let pass=0;pass<10;pass++){
+    const order=pass%2===0?[...colKeys]:[...colKeys].reverse();
+    order.forEach(col=>{
+      const ns=byCol[col],N=ns.length;const pull=N===1?0.55:N<=2?0.62:N<=4?0.38:N<=7?0.2:0.1;
+      ns.forEach(nd=>{const vs=[];edges.forEach(e=>{if(e.from===nd.id){const t=_fnm[e.to]||nodes.find(n=>n.id===e.to);if(t&&t.col!==col){vs.push(TB?t.x:t.y);vs.push(TB?t.x:t.y);}}if(e.to===nd.id){const f=_fnm[e.from]||nodes.find(n=>n.id===e.from);if(f&&f.col!==col)vs.push(TB?f.x:f.y);}});if(vs.length){const tgt=vs.reduce((a,b)=>a+b,0)/vs.length;if(TB)nd.x=nd.x*(1-pull)+tgt*pull;else nd.y=nd.y*(1-pull)+tgt*pull;}});
+      if(N>1){ns.sort((a,b)=>(TB?a.x-b.x:a.y-b.y));for(let i=1;i<N;i++){const diff=TB?ns[i].x-ns[i-1].x:ns[i].y-ns[i-1].y;if(diff<BASE_CROSS_GAP+10){if(TB)ns[i].x=ns[i-1].x+BASE_CROSS_GAP+10;else ns[i].y=ns[i-1].y+BASE_CROSS_GAP+10;}}const mean=ns.reduce((s,n)=>s+(TB?n.x:n.y),0)/N;ns.forEach(nd=>{if(TB)nd.x-=mean*0.15;else nd.y-=mean*0.15;});}
+    });
+  }
+  // Final elliptical snap
+  colKeys.forEach(col=>{const ns=byCol[col],N=ns.length,mb=colBulge[col],cx=colX[col];ns.sort((a,b)=>(TB?a.x-b.x:a.y-b.y));ns.forEach((nd,i)=>{const t=N>1?(i/(N-1))*2-1:0;if(TB)nd.y=cx-mb*Math.sqrt(1-t*t);else nd.x=cx-mb*Math.sqrt(1-t*t);});});
+  nodes.forEach(n=>{_fnm[n.id]=n;});
+}
+
+// ── PNG Export ────────────────────────────────────────────────────
+function fExportPNG(){
+  if(!_fn.length)return;
+  const pad=64,DPR=2;
+  const mnx=Math.min(..._fn.map(n=>n.x-n.w/2)),mxx=Math.max(..._fn.map(n=>n.x+n.w/2));
+  const mny=Math.min(..._fn.map(n=>n.y-n.h/2)),mxy=Math.max(..._fn.map(n=>n.y+n.h/2));
+  const W=mxx-mnx+pad*2,H=mxy-mny+pad*2;
+  const off=document.createElement('canvas');off.width=W*DPR;off.height=H*DPR;
+  const oc=off.getContext('2d');oc.scale(DPR,DPR);
+  oc.fillStyle='#fff';oc.fillRect(0,0,W,H);
+  const sp=24;oc.fillStyle='#dbd9d7';
+  for(let x=0;x<W;x+=sp)for(let y=0;y<H;y+=sp){oc.beginPath();oc.arc(x,y,1.1,0,Math.PI*2);oc.fill();}
+  const ox=-mnx+pad,oy=-mny+pad;
+  const tang={right:{x:1,y:0},left:{x:-1,y:0},bottom:{x:0,y:1},top:{x:0,y:-1}};
+  function xPort(n,side){if(side==='right')return{x:n.x+n.w/2,y:n.y};if(side==='left')return{x:n.x-n.w/2,y:n.y};if(side==='bottom')return{x:n.x,y:n.y+n.h/2};return{x:n.x,y:n.y-n.h/2};}
+  function xBP(fn2,tn2){const dx=tn2.x-fn2.x,dy=tn2.y-fn2.y,adx=Math.abs(dx),ady=Math.abs(dy);const r=adx>1?ady/adx:Infinity;let fs2,ts2;if(r<0.55){if(dx>=0){fs2='right';ts2='left';}else{fs2=dy>=0?'bottom':'top';ts2=dy>=0?'top':'bottom';}}else if(r>1.8){fs2=dy>=0?'bottom':'top';ts2=dy>=0?'top':'bottom';}else{if(dx>=0){fs2='right';ts2='left';}else{fs2=dy>=0?'bottom':'top';ts2=dy>=0?'top':'bottom';}}return{fs2,ts2};}
+  _fe.forEach(e=>{
+    const fn2=_fnm[e.from],tn2=_fnm[e.to];if(!fn2||!tn2)return;
+    const{fs2,ts2}=xBP(fn2,tn2);const fp2=xPort(fn2,fs2),tp2=xPort(tn2,ts2);
+    fp2.x+=ox;fp2.y+=oy;tp2.x+=ox;tp2.y+=oy;
+    const dist=Math.sqrt((tp2.x-fp2.x)**2+(tp2.y-fp2.y)**2);const bend=Math.min(Math.max(dist*0.44,40),200);
+    const ft=tang[fs2],tt=tang[ts2];const tpS={x:tp2.x-tt.x*10,y:tp2.y-tt.y*10};
+    oc.beginPath();oc.moveTo(fp2.x,fp2.y);oc.bezierCurveTo(fp2.x+ft.x*bend,fp2.y+ft.y*bend,tpS.x+tt.x*bend,tpS.y+tt.y*bend,tpS.x,tpS.y);
+    oc.strokeStyle='#bbb7b3';oc.lineWidth=1.4;oc.stroke();
+    const ang=Math.atan2(tp2.y-(tpS.y+tt.y*bend),tp2.x-(tpS.x+tt.x*bend));
+    const L=10,W2=5,px=Math.sin(ang)*W2,py=-Math.cos(ang)*W2;
+    oc.beginPath();oc.moveTo(tp2.x,tp2.y);oc.lineTo(tp2.x-L*Math.cos(ang)+px,tp2.y-L*Math.sin(ang)+py);oc.lineTo(tp2.x-L*Math.cos(ang)-px,tp2.y-L*Math.sin(ang)-py);oc.closePath();oc.fillStyle='#666260';oc.fill();
+  });
+  _fn.forEach(n=>{
+    const th=FLOW_THEMES[n.type]||FLOW_THEMES.source;
+    const x2=n.x-n.w/2+ox,y2=n.y-n.h/2+oy;
+    oc.save();oc.shadowColor='rgba(0,0,0,.09)';oc.shadowBlur=6;oc.shadowOffsetY=1.5;oc.fillStyle='#fff';fRRx(oc,x2,y2,n.w,n.h,4);oc.fill();oc.restore();
+    oc.fillStyle=th.bg;fRRx(oc,x2,y2,n.w,n.h,4);oc.fill();oc.strokeStyle=th.border+'44';oc.lineWidth=1;fRRx(oc,x2,y2,n.w,n.h,4);oc.stroke();
+    oc.fillStyle=th.stripe;oc.save();oc.beginPath();oc.moveTo(x2,y2+4);oc.quadraticCurveTo(x2,y2,x2+4,y2);oc.lineTo(x2+4,y2);oc.lineTo(x2+4,y2+n.h);oc.lineTo(x2+4,y2+n.h);oc.quadraticCurveTo(x2,y2+n.h,x2,y2+n.h-4);oc.closePath();oc.fill();oc.restore();
+    oc.font="500 8px Segoe UI,sans-serif";oc.fillStyle=th.border+'88';oc.textAlign='right';oc.textBaseline='top';oc.fillText(th.label,x2+n.w-5,y2+4);
+    const mx=n.w-4-12-8,padL2=12;
+    if(n.schema){oc.font="400 10px Segoe UI,sans-serif";oc.fillStyle=th.border+'88';oc.textAlign='left';let sl2=n.schema;while(oc.measureText(sl2).width>mx&&sl2.length>2)sl2=sl2.slice(0,-1);oc.fillText(sl2,x2+4+padL2,y2+n.h*0.42);}
+    oc.font="600 12px Segoe UI,sans-serif";oc.fillStyle='#1a1a1a';oc.textAlign='left';
+    const tname=n.label.split('.').pop();let tl2=tname;while(oc.measureText(tl2).width>mx&&tl2.length>2)tl2=tl2.slice(0,-1);if(tl2.length<tname.length)tl2=tl2.slice(0,-1)+'\u2026';
+    oc.fillText(tl2,x2+4+padL2,y2+n.h*(n.schema?0.72:0.62));oc.textBaseline='alphabetic';
+  });
+  function fRRx(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+  const link=document.createElement('a');link.download=(_frow?_frow.schema_name+'.'+_frow.object_name:'flow')+'_dataflow.png';link.href=off.toDataURL('image/png');link.click();
+}
+
+// ── Show flow panel ───────────────────────────────────────────────
+function showFlowPanel(row){
+  const det=g('det');det.style.display='none';det.classList.remove('vis');
+  g('flow-panel').classList.add('vis');
+  _frow=row;g('flow-sp-name').textContent=row.schema_name+'.'+row.object_name;
+  const wrap=g('flow-canvas-wrap');const cv=g('flow-canvas');
+  _fcv=cv;_fdotCache=null;_fdotScale=0;
+  cv.width=wrap.clientWidth||900;cv.height=wrap.clientHeight||550;
+  _fctx=cv.getContext('2d',{alpha:false});
+  const{nodes,edges}=parseSpFlow(row.definition||'');
+  assignFlowLevels(nodes,edges);
+  dbg(`Flow parse: ${nodes.length} nodes, ${edges.length} edges — ${row.schema_name}.${row.object_name}`,'info');
+  const connectedTypes=nodes.reduce((a,n)=>{a[n.type]=(a[n.type]||0)+1;return a;},{});
+  dbg(`Node types: ${JSON.stringify(connectedTypes)}`,'info');
+  // Separate isolated nodes (no edges at all) — place them in a special column
+  const connectedIds=new Set([...edges.map(e=>e.from),...edges.map(e=>e.to)]);
+  const isolated=nodes.filter(n=>!connectedIds.has(n.id));
+  const connected=nodes.filter(n=>connectedIds.has(n.id));
+  // Re-assign levels for connected nodes only
+  if(isolated.length>0){
+    connected.forEach(n=>{n.col=n.col+1;}); // shift right to leave col 0 for isolated
+    isolated.forEach((n,i)=>{n.col=0;n.x=0;n.y=(i-(isolated.length-1)/2)*(FNH+52);});
+  }
+  _fn=nodes;_fe=edges;_fnm={};nodes.forEach(n=>{_fnm[n.id]=n;});
+  if(connected.length>0){layoutFlowNodes(connected,edges,_fdir);}
+  if(isolated.length>0){
+    // Position isolated nodes: stack vertically, left of the main graph
+    const mainMinX=connected.length>0?Math.min(...connected.map(n=>n.x-n.w/2)):-200;
+    isolated.forEach((n,i)=>{n.x=mainMinX-FNW-80;n.y=(i-(isolated.length-1)/2)*(FNH+40);});
+  }
+  nodes.forEach(n=>{_fnm[n.id]=n;});
+  _fhov=null;_fhchain=null;_fsel=null;_fdrag=null;_fSelGroup.clear();_fRubber=null;
+  document.getElementById('flow-node-detail').style.display='none';
+  fFit();
+  // Events
+  cv.onmousemove=function(e){
+    const r=cv.getBoundingClientRect();const sx=e.clientX-r.left,sy=e.clientY-r.top;
+    if(_fGroupDrag){const{x:wx,y:wy}=fs2w(sx,sy);_fGroupDragOffsets.forEach(o=>{const nd=_fnm[o.id];if(nd){nd.x=wx+o.ox;nd.y=wy+o.oy;}});_fdragMoved=true;fScheduleRender();return;}
+    if(_fdrag){const{x:wx,y:wy}=fs2w(sx,sy);_fdrag.x=wx-_fdragOff.x;_fdrag.y=wy-_fdragOff.y;_fdragMoved=true;fScheduleRender();return;}
+    if(_fpan.active){_fvp.x=_fpan.ox+(e.clientX-_fpan.sx);_fvp.y=_fpan.oy+(e.clientY-_fpan.sy);fScheduleRender();return;}
+    if(_fRubber){_fRubber.ex=sx;_fRubber.ey=sy;fScheduleRender();return;}
+    const prev=_fhov;_fhov=fNodeAt(sx,sy);
+    cv.style.cursor=_fPanMode?'grab':(_fhov?'grab':'default');
+    if(_fhov)fShowTip(_fhov,e.clientX,e.clientY);else fHideTip();
+    if(prev!==_fhov)fScheduleRender();
+  };
+  cv.onmousedown=function(e){
+    if(e.button!==0)return;
+    const r=cv.getBoundingClientRect();const sx=e.clientX-r.left,sy=e.clientY-r.top;
+    const hit=fNodeAt(sx,sy);_fdragMoved=false;
+    if(_fPanMode||(!hit&&e.altKey)){_fpan.active=true;_fpan.sx=e.clientX;_fpan.sy=e.clientY;_fpan.ox=_fvp.x;_fpan.oy=_fvp.y;cv.style.cursor='grabbing';return;}
+    if(hit){
+      if(_fSelGroup.has(hit.id)&&_fSelGroup.size>1){_fGroupDrag=true;const{x:wx,y:wy}=fs2w(sx,sy);_fGroupDragOffsets=[];_fSelGroup.forEach(id=>{const nd=_fnm[id];if(nd){nd._dsx=nd.x;nd._dsy=nd.y;_fGroupDragOffsets.push({id,ox:nd.x-wx,oy:nd.y-wy});}});cv.style.cursor='grabbing';}
+      else{_fSelGroup.clear();_fdrag=hit;const{x:wx,y:wy}=fs2w(sx,sy);_fdragOff={x:wx-hit.x,y:wy-hit.y};hit._dsx=hit.x;hit._dsy=hit.y;cv.style.cursor='grabbing';}
+    }else{_fSelGroup.clear();_fsel=null;_fRubber={sx,sy,ex:sx,ey:sy};document.getElementById('flow-node-detail').style.display='none';cv.style.cursor='crosshair';}
+    fScheduleRender();
+  };
+  cv.onmouseup=function(){
+    if(_fGroupDrag){_fGroupDrag=false;_fGroupDragOffsets=[];cv.style.cursor=_fhov?'grab':(_fPanMode?'grab':'default');fScheduleRender();return;}
+    if(_fdrag){if(!_fdragMoved)fShowNodeDetail(_fdrag);_fdrag=null;cv.style.cursor=_fhov?'grab':'default';fScheduleRender();return;}
+    if(_fpan.active){_fpan.active=false;cv.style.cursor=_fPanMode?'grab':(_fhov?'grab':'default');return;}
+    if(_fRubber){const x1=Math.min(_fRubber.sx,_fRubber.ex),x2=Math.max(_fRubber.sx,_fRubber.ex);const y1=Math.min(_fRubber.sy,_fRubber.ey),y2=Math.max(_fRubber.sy,_fRubber.ey);if(x2-x1>6||y2-y1>6){const w1=fs2w(x1,y1),w2=fs2w(x2,y2);_fSelGroup.clear();_fn.forEach(n=>{if(n.x+n.w/2>=w1.x&&n.x-n.w/2<=w2.x&&n.y+n.h/2>=w1.y&&n.y-n.h/2<=w2.y)_fSelGroup.add(n.id);});if(_fSelGroup.size===1){const id=[..._fSelGroup][0];fShowNodeDetail(_fnm[id]);}}else{_fSelGroup.clear();}_fRubber=null;cv.style.cursor=_fPanMode?'grab':'default';fScheduleRender();}
+  };
+  cv.onmouseleave=function(){_fhov=null;_fhchain=null;fHideTip();if(!_fdrag&&!_fpan.active&&!_fGroupDrag)fScheduleRender();};
+  cv.onwheel=function(e){e.preventDefault();const r=cv.getBoundingClientRect();fDoZoom(e.deltaY<0?1.1:0.91,e.clientX-r.left,e.clientY-r.top);},{passive:false};
+  document.onkeydown=function(e){if(e.code==='Space'&&!e.repeat&&g('flow-panel').classList.contains('vis')){e.preventDefault();_fPanMode=true;cv.style.cursor='grab';fTogglePanBtn(true);}};
+  document.onkeyup=function(e){if(e.code==='Space'){_fPanMode=false;cv.style.cursor='default';fTogglePanBtn(false);}};
+  window.addEventListener('mouseup',function(){_fdrag=null;_fpan.active=false;_fGroupDrag=false;_fRubber=null;});
+  window.addEventListener('resize',function(){if(!g('flow-panel').classList.contains('vis'))return;cv.width=wrap.clientWidth;cv.height=wrap.clientHeight;fFit();});
+}
+
+function hideFlowPanel(){g('flow-panel').classList.remove('vis');if(_frow)renderDetail(_frow);}
+
+function fTogglePanBtn(on){const b=document.getElementById('flow-pan-btn');if(b){b.classList.toggle('active',on);}}
+
+window.addEventListener('load',function(){
+  var fe;
+  if((fe=document.getElementById('flow-fit')))     fe.onclick=fFit;
+  if((fe=document.getElementById('flow-zoom-in'))) fe.onclick=function(){fDoZoom(1.15,_fcv?_fcv.width/2:400,_fcv?_fcv.height/2:300);};
+  if((fe=document.getElementById('flow-zoom-out')))fe.onclick=function(){fDoZoom(0.87,_fcv?_fcv.width/2:400,_fcv?_fcv.height/2:300);};
+  if((fe=document.getElementById('flow-pan-btn'))) fe.onclick=function(){_fPanMode=!_fPanMode;fTogglePanBtn(_fPanMode);const cv=document.getElementById('flow-canvas');if(cv)cv.style.cursor=_fPanMode?'grab':'default';};
+  if((fe=document.getElementById('flow-dir')))     fe.onclick=function(){
+    _fdir=_fdir==='LR'?'TB':'LR';
+    layoutFlowNodes(_fn,_fe,_fdir);fFit();
+    const lbl=document.getElementById('flow-dir-label');const ico=document.getElementById('flow-dir-icon');
+    if(lbl)lbl.textContent=_fdir;
+    if(ico){ico.innerHTML=_fdir==='TB'
+      ?'<line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 5 19 12"/>'
+      :'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17"/><polyline points="17 7 17 17"/>';}
+  };
+  if((fe=document.getElementById('flow-export')))  fe.onclick=fExportPNG;
+});
+</script>
+
+</body>
+</html>
