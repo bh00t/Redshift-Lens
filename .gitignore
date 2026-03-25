@@ -6,5 +6,6 @@ RedshiftLens_Documentation.docx
 scrap/
 __pycache__/
 venv/
+metadata_profiles/
 
 # 4. Ignore a file in a specific path
