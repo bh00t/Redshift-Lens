@@ -27,7 +27,7 @@ body.dark{background:#1a1b1e;color:#c1c2c5}
 #lbar.done{transform:scaleX(1);opacity:0;transition:transform .15s,opacity .2s .1s}
 
 /* ════════════════════════════════════════
-   TOPBAR — white, clean, DuckDB style
+   TOPBAR — fixed top navigation bar
 ════════════════════════════════════════ */
 #topbar{
   height:56px;
@@ -203,7 +203,7 @@ body.dark{background:#1a1b1e;color:#c1c2c5}
 .wb-close{background:transparent;border:none;cursor:pointer;color:#b8980a;font-size:14px;padding:0 2px;flex-shrink:0}
 
 /* ════════════════════════════════════════
-   WELCOME — DuckDB hero style
+   WELCOME — hero / splash screen
 ════════════════════════════════════════ */
 #welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px;animation:springin .25s ease;position:relative;overflow:hidden}
 @keyframes springin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -227,7 +227,7 @@ body.dark{background:#1a1b1e;color:#c1c2c5}
 .w-cta:hover{background:#e8c200;transform:translateY(-1px);box-shadow:0 4px 16px rgba(245,206,0,.35)}
 .w-cta:active{transform:scale(.98)}
 
-/* Feature cards — DuckDB pill tags style */
+/* Feature cards on welcome screen */
 .w-features{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:480px;width:100%;position:relative;z-index:1;border:1px solid #e8e8e6;border-radius:12px;overflow:hidden;background:#e8e8e6}
 .dark .w-features{border-color:#373a40;background:#373a40}
 .w-feat{display:flex;flex-direction:column;gap:5px;padding:16px 16px;background:#fff;transition:background .1s}
@@ -284,7 +284,7 @@ body.dark{background:#1a1b1e;color:#c1c2c5}
 .oh-l{display:flex;align-items:center;gap:10px;overflow:hidden;min-width:0;flex:1}
 .oh-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
 
-/* Type badge — pill style matching DuckDB tags */
+/* Type badges — TABLE / VIEW / PROC / MV / FN / EXT */
 .type-badge{padding:3px 10px;border-radius:99px;font-family:'Fira Code',monospace;font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid;flex-shrink:0}
 .tb-TABLE{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
 .tb-VIEW{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
@@ -360,8 +360,8 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
 .c-no{color:#aaa;font-size:10px}
 .c-k{color:#b8980a;font-size:12px}
 
-/* Code block — dark terminal matching DuckDB docs */
-.cblock{border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.15);display:flex;flex-direction:column;min-height:0}
+/* Code block — dark terminal (GitHub dark palette) */
+.cblock{border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.15);display:flex;flex-direction:column;min-height:200px;max-height:600px}
 .cbt{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#161b22;border-bottom:1px solid #30363d}
 .cbl{display:flex;align-items:center;gap:8px}
 .traf{display:flex;gap:5px}
@@ -371,11 +371,12 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
 .cpbtn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 12px;border:1px solid #444;background:rgba(255,255,255,.08);border-radius:4px;font-family:'Fira Code',monospace;font-size:10px;color:#bbb;cursor:pointer;transition:all .12s}
 .cpbtn:hover{background:rgba(255,255,255,.18);color:#fff;border-color:#888}
 .cpbtn.ok{background:rgba(245,206,0,.2);color:#f5ce00;border-color:#f5ce00}
-.cscroll{overflow:auto;flex:1;min-height:200px;background:#0d1117}
+.cscroll{display:none} /* replaced by code-scroll */
+.code-scroll{overflow:auto;flex:1;min-height:200px;background:#0d1117}
 .cscroll::-webkit-scrollbar{width:5px;height:5px}
 .cscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:99px}
-.cscroll pre{padding:16px 18px;font-family:'Fira Code',monospace;font-size:12px;line-height:1.7;white-space:pre;tab-size:2;color:#c9d1d9;min-width:max-content;margin:0}
-/* SQL syntax — DuckDB docs palette */
+.code-scroll pre{padding:16px 14px;font-family:'Fira Code',monospace;font-size:12px;line-height:1.7;white-space:pre;tab-size:2;color:#c9d1d9;min-width:max-content;margin:0}
+/* SQL syntax highlighting colours */
 .t-kw{color:#79c0ff;font-weight:500}
 .t-str{color:#a5d6ff}
 .t-cmt{color:#6e7681;font-style:italic}
@@ -594,6 +595,135 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
 .dark .modal-body p{color:#5c5f66}
 .dark .modal-footer-sep{border-color:#2c2e33!important}
 .dark .modal-body .sec-label{color:#5c5f66}
+
+/* ── Logo gradient ──────────────────────────────────────────── */
+
+
+/* ── Detail panel slide-in ──────────────────────────────────── */
+
+
+/* ── Object row type micro-interaction ──────────────────────── */
+
+.obj-row.sel{border-left-color:#f5ce00!important}
+
+/* ── Type badge on tree rows ────────────────────────────────── */
+.obj-type-badge{font-size:8px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:3px;flex-shrink:0;text-transform:uppercase;opacity:.85}
+
+/* ── Spark bar on schema rows ───────────────────────────────── */
+.spark-bar{display:flex;height:4px;border-radius:2px;overflow:hidden;width:36px;flex-shrink:0;gap:1px}
+.spark-seg{height:100%;border-radius:1px;min-width:2px}
+.dark .spark-seg{opacity:.8}
+
+/* ── Code panel: line numbers + minimap ─────────────────────── */
+.code-with-gutter{display:flex;flex:1;overflow:hidden;min-height:0;height:100%}
+.code-gutter{background:#0a0d14;padding:16px 10px 16px 6px;font-family:'Fira Code',monospace;font-size:12px;line-height:1.7;color:#3d4555;text-align:right;user-select:none;flex-shrink:0;border-right:1px solid #1c2333;min-width:36px;overflow:hidden}
+.code-scroll{flex:1;overflow:auto;position:relative}
+.code-scroll pre{padding:16px 60px 16px 14px;font-family:'Fira Code',monospace;font-size:12px;line-height:1.7;white-space:pre;tab-size:2;color:#c9d1d9;min-width:max-content;margin:0}
+/* Minimap */
+.code-minimap{width:56px;flex-shrink:0;position:relative;background:#0a0d14;border-left:1px solid #1c2333;overflow:hidden;cursor:pointer}
+.minimap-canvas{position:absolute;top:0;left:0;width:100%;image-rendering:pixelated}
+.minimap-viewport{position:absolute;left:0;right:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);pointer-events:none;border-radius:1px}
+
+/* ── Code folding ────────────────────────────────────────────── */
+.fold-gutter{background:#0a0d14;padding:16px 2px 16px 2px;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid #1c2333}
+.fold-btn{width:14px;height:calc(1.7em);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#3d4555;font-size:9px;line-height:1.7;transition:color .1s;font-family:monospace}
+.fold-btn:hover{color:#8b949e}
+.fold-btn.folded{color:#6e7681}
+
+/* ── Related objects section ─────────────────────────────────── */
+.related-obj{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:5px;cursor:pointer;transition:background .1s}
+.related-obj:hover{background:#f2f2f0}
+.dark .related-obj:hover{background:#25262b}
+.related-obj-type{font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;text-transform:uppercase;flex-shrink:0}
+.related-obj-name{font-family:'Fira Code',monospace;font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dark .related-obj-name{color:#909296}
+
+/* ── Columns search ──────────────────────────────────────────── */
+.col-search{width:100%;box-sizing:border-box;height:28px;padding:0 10px;border:1px solid #e8e8e6;border-radius:6px;font-family:'Fira Code',monospace;font-size:11px;outline:none;margin-bottom:8px;background:#fff;color:#111}
+.dark .col-search{background:#25262b;border-color:#373a40;color:#c1c2c5}
+.col-search::placeholder{color:#aaa}
+
+/* ── Data Lineage panel ─────────────────────────────────────── */
+.lineage-panel{margin-bottom:14px}
+.lineage-hdr{display:flex;align-items:center;gap:8px;padding:0 0 8px 0;border-bottom:1px solid #f0f0ee;margin-bottom:12px}
+.dark .lineage-hdr{border-color:#2c2e33}
+.lineage-hdr-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;flex:1}
+.dark .lineage-hdr-title{color:#5c5f66}
+/* 3-column flow layout */
+.lineage-flow{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding-bottom:4px}
+.lineage-col{display:flex;flex-direction:column;gap:5px;flex-shrink:0;min-width:180px;max-width:260px}
+.lineage-col-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#bbb;margin-bottom:6px;padding:0 4px}
+.dark .lineage-col-lbl{color:#373d4a}
+/* Node chip — matches Image 1 style */
+.lineage-node{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;background:#f8f8f6;cursor:pointer;transition:background .1s;overflow:hidden}
+.dark .lineage-node{background:#25262b}
+.lineage-node:hover{background:#f0f0ee}
+.dark .lineage-node:hover{background:#2c2e33}
+.lineage-node.self-node{background:#fffdf0;border:1.5px solid #f5ce00;cursor:default;padding:4px 9px}
+.dark .lineage-node.self-node{background:#2b2502;border-color:#e3b341}
+.lineage-node-name{font-family:'Fira Code',monospace;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#444;flex:1}
+.dark .lineage-node-name{color:#909296}
+.lineage-node.self-node .lineage-node-name{color:#7a6600;font-weight:700}
+.dark .lineage-node.self-node .lineage-node-name{color:#e3b341}
+/* Arrow between columns */
+.lineage-arrow-col{display:flex;align-items:flex-start;justify-content:center;padding:0 10px;color:#ccc;flex-shrink:0;padding-top:22px}
+.dark .lineage-arrow-col{color:#373a40}
+/* +N more link */
+.lineage-more{font-size:10px;color:#aaa;font-style:italic;padding:3px 10px;cursor:default}
+/* Count badge */
+.dep-count-badge{display:inline-flex;align-items:center;height:18px;padding:0 8px;border-radius:99px;font-size:10px;font-weight:600;background:#f5ce00;color:#7a6600;flex-shrink:0}
+.dark .dep-count-badge{background:#2b2502;color:#e3b341;border:1px solid #e3b341}
+
+/* ── Data Lineage full panel ─────────────────────────────── */
+#lineage-panel{display:none;flex-direction:column;height:100%;overflow:hidden;background:#f8f8f6;min-height:0}
+.dark #lineage-panel{background:#1a1b1e}
+.dark #lineage-panel{background:#1a1b1e}
+#lineage-panel.vis{display:flex}
+.lg-toolbar{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#fff;border-bottom:1.5px solid #e8e8e6;flex-shrink:0;z-index:1}
+.dark .lg-toolbar{background:#25262b;border-color:#373a40}
+#lineage-panel .flow-toolbar{background:#fff;color-scheme:light}
+.dark #lineage-panel .flow-toolbar{background:#25262b!important;border-color:#373a40!important;color-scheme:dark}
+.lg-back-btn{display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:6px;border:1.5px solid #e8e8e6;background:#fff;color:#555;font-size:11px;font-weight:600;cursor:pointer;transition:all .12s;white-space:nowrap;flex-shrink:0}
+.lg-back-btn:hover{border-color:#f5ce00;background:#fffdf0;color:#7a6600}
+.dark .lg-back-btn{background:#25262b;border-color:#373a40;color:#909296}
+.dark .lg-back-btn:hover{border-color:#e3b341;background:#2b2502;color:#e3b341}
+.lg-title{font-family:'Fira Code',monospace;font-size:12px;font-weight:700;color:#111;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dark .lg-title{color:#c1c2c5}
+.lg-stats{font-size:11px;color:#aaa;flex-shrink:0;white-space:nowrap}
+/* Scrollable canvas — horizontal scroll for many levels */
+#lineage-scroll{flex:1;overflow:auto;padding:28px 32px 32px;background:inherit;position:relative}
+/* Flow: one column per level, left=most-upstream, right=most-downstream */
+.lg-flow{display:flex;align-items:flex-start;gap:0;min-height:100%;width:max-content}
+/* Level column */
+.lg-col{display:flex;flex-direction:column;gap:5px;width:210px;flex-shrink:0;position:relative}
+.lg-col-hdr{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;padding:3px 8px;border-radius:4px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;align-self:flex-start}
+.lg-col-hdr.hdr-up{background:#fff4e6;color:#c05621}
+.dark .lg-col-hdr.hdr-up{background:#2b1a0a;color:#ed8936}
+.lg-col-hdr.hdr-self{background:#fffde7;color:#7a6600}
+.dark .lg-col-hdr.hdr-self{background:#2b2502;color:#e3b341}
+.lg-col-hdr.hdr-down{background:#e6f7f0;color:#276749}
+.dark .lg-col-hdr.hdr-down{background:#0a2b1a;color:#48bb78}
+/* Connector between columns */
+.lg-conn{display:flex;align-items:center;justify-content:center;width:28px;flex-shrink:0;padding-top:30px;color:#d0d0ce}
+.dark .lg-conn{color:#373a40}
+/* Node chip */
+.lg-node{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:6px;background:#fff;border:1px solid #e8e8e6;cursor:pointer;transition:all .1s;overflow:hidden;min-width:0}
+.dark .lg-node{background:#25262b;border-color:#373a40}
+.lg-node:hover{border-color:#f5ce00;background:#fffdf0}
+.dark .lg-node:hover{border-color:#e3b341;background:#2b2502}
+.lg-node.self{border-color:#f5ce00;border-width:2px;background:#fffdf0;cursor:default}
+.dark .lg-node.self{border-color:#e3b341;background:#2b2502}
+.lg-node.self:hover{transform:none}
+.lg-node-name{font-family:'Fira Code',monospace;font-size:11px;color:#333;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dark .lg-node-name{color:#c1c2c5}
+.lg-node.self .lg-node-name{color:#7a6600;font-weight:700}
+.dark .lg-node.self .lg-node-name{color:#e3b341}
+.lg-node-schema{font-size:9px;color:#bbb;flex-shrink:0;font-family:'Fira Code',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60px}
+.dark .lg-node-schema{color:#4a4f58}
+/* +N more */
+.lg-more{font-size:10px;color:#aaa;font-style:italic;padding:3px 10px;cursor:default}
+.dark .lg-more{color:#5c5f66}
+.lg-flow-outer{display:flex;align-items:flex-start;gap:0;padding:8px 4px;min-width:max-content}
 </style>
 </head>
 <body>
@@ -629,11 +759,6 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-left:1px"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
       <div id="home-menu">
-        <div class="sm-item" onclick="navHomeGo()">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-          Go to Home
-        </div>
-        <div class="sm-sep"></div>
         <div class="sm-item" onclick="closeHomeMenu();openModal('create-profile-modal')">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Create Profile
@@ -672,8 +797,8 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
 
   <!-- Right actions -->
   <div class="tb-r">
-    <a href="https://github.com" target="_blank" class="icon-btn" title="GitHub" style="text-decoration:none">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+    <a href="https://github.com/bh00t/Redshift-Lens" target="_blank" class="icon-btn" title="GitHub" style="text-decoration:none">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
     </a>
     <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
       <svg id="ico-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
@@ -848,6 +973,41 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
       </div>
     </div>
 
+
+
+
+
+    <!-- Data Lineage full panel -->
+    <div id="lineage-panel">
+      <div class="flow-toolbar">
+        <button class="fzbtn" onclick="hideLineagePanel()" title="Back to object detail" style="flex-shrink:0">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span style="font-family:'Fira Code',monospace;font-size:11px;color:#333!important;font-weight:600;flex-shrink:0" id="lg-title">Data Lineage</span>
+        <span style="font-size:10px;color:#888;margin-left:10px;flex-shrink:0" id="lg-stats"></span>
+        <div class="flow-toolbar-r">
+          <span style="font-size:10px;color:#888;font-variant-numeric:tabular-nums;margin-right:4px" id="lg-depth"></span>
+          <button class="fzbtn" id="lg-fit" title="Fit all nodes to screen">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            Fit
+          </button>
+          <button class="fzbtn" id="lg-zoom-in" title="Zoom in">+</button>
+          <button class="fzbtn" id="lg-zoom-out" title="Zoom out">−</button>
+          <button class="fzbtn" id="lg-dir" title="Toggle layout direction LR / TB">
+            <svg id="lg-dir-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17"/><polyline points="17 7 17 17"/></svg>
+            <span id="lg-dir-label">LR</span>
+          </button>
+          <button class="fzbtn" id="lg-png" title="Export full diagram as PNG">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            PNG
+          </button>
+          <span style="font-size:10px;color:#888;min-width:34px;text-align:right;font-variant-numeric:tabular-nums" id="lg-zoom-pct">100%</span>
+        </div>
+      </div>
+      <div id="lineage-scroll">
+        <div id="lg-flow-wrap"></div>
+      </div>
+    </div>
 
     <div id="flow-tip"></div>
     <!-- Schema context menu -->
@@ -1104,7 +1264,25 @@ const BADGE={
   'SCHEMA GRANT':'tb-GRNT',SCHEMA:'tb-SCH',DEPENDENCY:'tb-DEP',USAGE_STATS:'tb-USE'
 };
 
-// ── Expected export files and their object types ──────────────────────────────
+
+const TYPE_BADGE_STYLE = {
+  TABLE:              {bg:'#dbeafe',color:'#1d4ed8'},
+  VIEW:               {bg:'#d1fae5',color:'#065f46'},
+  'MATERIALIZED VIEW':{bg:'#ede9fe',color:'#5b21b6'},
+  PROCEDURE:          {bg:'#fff7ed',color:'#b45309'},
+  FUNCTION:           {bg:'#fdf4ff',color:'#7e22ce'},
+  'EXTERNAL TABLE':   {bg:'#f0f9ff',color:'#0369a1'},
+};
+function mkTypeBadge(ot){
+  const s=TYPE_BADGE_STYLE[ot]||{bg:'#f3f4f6',color:'#374151'};
+  const b=document.createElement('span');
+  b.className='obj-type-badge';
+  b.textContent=ot==='MATERIALIZED VIEW'?'MV':ot==='EXTERNAL TABLE'?'EXT':ot==='PROCEDURE'?'PROC':ot==='FUNCTION'?'FN':ot;
+  b.style.cssText=`background:${s.bg};color:${s.color}`;
+  return b;
+}
+
+// ── Script metadata cards shown on home screen ──────────────────────────────
 // Drives the scripts-status panel shown after the first file is loaded.
 // Each entry describes one expected metadata_query.sql output file:
 //   id    — two-digit script number shown in the panel
@@ -1437,6 +1615,17 @@ function renderTree(ft){
     const sc=div('s-caret');sc.textContent='▶';
     const sn=div('s-name');sn.textContent=schema;sn.title=schema;
     const sk=div('s-count');sk.textContent=totalInSchema;
+    // Spark bar: proportional segments for TABLE/VIEW/PROC
+    const spark=div('spark-bar');
+    const typeCounts={TABLE:0,VIEW:0,'MATERIALIZED VIEW':0,PROCEDURE:0,FUNCTION:0};
+    Object.keys(types).forEach(t=>{if(typeCounts[t]!==undefined)typeCounts[t]=(types[t]||[]).length;});
+    const total2=Object.values(typeCounts).reduce((a,b)=>a+b,0)||1;
+    const segColors={TABLE:'#3b82f6',VIEW:'#10b981','MATERIALIZED VIEW':'#8b5cf6',PROCEDURE:'#f59e0b',FUNCTION:'#a855f7'};
+    Object.entries(typeCounts).forEach(([t,c])=>{
+      if(!c)return;
+      const seg=div('spark-seg');seg.style.background=segColors[t];
+      seg.style.flex=String(c/total2);seg.title=t+': '+c;spark.appendChild(seg);
+    });
     // Three-dot menu button
     const smb=document.createElement('button');smb.className='s-menu-btn';
     smb.innerHTML='⋮';smb.title='Schema options';
@@ -1550,8 +1739,9 @@ function renderDetail(row){
   badge.textContent=ot;
   badge.className='type-badge '+(BADGE[ot]||'');
 
-  g('obj-title').textContent=row.object_name||'';
-  g('obj-title').title=row.object_name||'';
+  const _qualName=(row.schema_name?row.schema_name+'.':'')+(row.object_name||'');
+  g('obj-title').textContent=_qualName;
+  g('obj-title').title=_qualName;
   // Copy qualified name button — placed in oh-r (right side), never inside oh-wrap
   let _cpBtn=document.getElementById('oh-copy-name-btn');
   if(!_cpBtn){
@@ -1591,7 +1781,7 @@ function renderDetail(row){
     return m?m[1].replace(/;$/,'').replace(/"/g,''):'';
   })();
   const _owner=row.owner||_ddlOwner||'—';
-  g('obj-meta').textContent=`${row.schema_name||''} · ${ot} · owner: ${_owner}`;
+  g('obj-meta').textContent=_owner?`owner: ${_owner}`:''
 
   // Key-value pills in the header
   const pills=g('obj-pills');pills.innerHTML='';
@@ -1839,7 +2029,7 @@ async function closeActiveProfile(){
   }catch(ex){toast('Error: '+ex.message);}
 }
 
-// ── navHome kept ──────────────────────────────────────────────────────────────
+// navHome — alias kept for onclick handlers
 function navHome(){navHomeGo();}
 function navHomeGo(){
   g('det').classList.remove('vis');g('det').style.display='none';
@@ -2243,6 +2433,28 @@ function propGrid(body,pairs){
 // ── TABLE / EXTERNAL TABLE renderer ──────────────────────────────────────────
 // Shows: physical properties grid, usage stats, column table with embedded
 // constraints (or raw definition code block if COLUMNS: prefix is absent).
+// ── Shared Data Lineage property card ────────────────────────────────────────
+function _addLineageCard(pgrid, row, ot){
+  const TH={TABLE:{bg:'#eff6ff',border:'#bfdbfe',text:'#1d4ed8'},
+    VIEW:{bg:'#ecfdf5',border:'#a7f3d0',text:'#065f46'},
+    'MATERIALIZED VIEW':{bg:'#f5f3ff',border:'#ddd6fe',text:'#5b21b6'},
+    PROCEDURE:{bg:'#fff7ed',border:'#fcd34d',text:'#b45309'},
+    FUNCTION:{bg:'#fdf4ff',border:'#f5d0fe',text:'#7e22ce'}};
+  const c=TH[ot]||TH.TABLE;
+  const card=div('pcard');
+  card.style.cssText='cursor:pointer;border-color:'+c.border+';background:'+c.bg+';transition:all .12s';
+  card.onmouseenter=()=>{card.style.opacity='.85';};
+  card.onmouseleave=()=>{card.style.opacity='1';};
+  card.title='View data lineage for this object';
+  card.onclick=()=>toggleLineageSection(row);
+  const pk=div('pk');pk.textContent='Data Lineage';
+  const pv=div('pv');
+  pv.style.cssText='display:flex;align-items:center;gap:5px;color:'+c.text+';font-size:11px';
+  pv.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><line x1="7" y1="11" x2="17" y2="6"/><line x1="7" y1="13" x2="17" y2="18"/></svg>'
+    +'<span style="font-weight:600">View →</span>';
+  card.append(pk,pv);pgrid.appendChild(card);
+}
+
 function rTable(body,row){
   // Extract DISTKEY / SORTKEY / DISTSTYLE / owner from DDL text
   // when the row fields are empty (DDL-JSON loaded objects)
@@ -2262,15 +2474,21 @@ function rTable(body,row){
   const distKey   = fromDdl('dist_key',   row.dist_key);
   const sortKeys  = fromDdl('sort_keys',  row.sort_keys);
   const owner     = fromDdl('owner',      row.owner);
-  propGrid(body,[
-    ['Dist Style',  distStyle,  !distStyle],
-    ['Dist Key',    distKey,    !distKey],
-    ['Sort Keys',   sortKeys,   !sortKeys],
-    ['Approx Rows', row.approx_row_count?fmt(row.approx_row_count):null, !row.approx_row_count],
-    ['Size (MB)',   row.size_mb,!row.size_mb],
-    ['Owner',       owner,      !owner]
-  ]);
-  // Usage shown immediately after properties for visibility
+  // Build property grid manually so we can inject the Lineage card
+  const ot=(row.object_type||'TABLE').toUpperCase().trim();
+  const pgrid=div('pgrid');
+  [['Dist Style',distStyle,!distStyle],['Dist Key',distKey,!distKey],
+   ['Sort Keys',sortKeys,!sortKeys],
+   ['Approx Rows',row.approx_row_count?fmt(row.approx_row_count):null,!row.approx_row_count],
+   ['Size (MB)',row.size_mb,!row.size_mb],['Owner',owner,!owner]
+  ].forEach(([k,v,skip])=>{
+    if(skip)return;
+    const c=div('pcard');const pk=div('pk');pk.textContent=k;
+    const pv=div('pv');pv.textContent=v||'—';c.append(pk,pv);pgrid.appendChild(c);
+  });
+
+  _addLineageCard(pgrid, row, ot);
+  body.appendChild(pgrid);
   rUsageInline(body,findRelated(row.schema_name||'',row.object_name||'','USAGE_STATS'));
   const conRows=findRelated(row.schema_name||'',row.object_name||'','CONSTRAINT');
   if(defn.startsWith('COLUMNS:')){
@@ -2357,7 +2575,15 @@ function rCols(body,txt,conRows){
 //   3. Anything else → show syntax-highlighted SQL + lineage
 function rView(body,row){
   const ot=row.object_type.toUpperCase();
-  propGrid(body,[['Schema',row.schema_name],['Owner',row.owner],['Type',ot]]);
+  const pgrid=div('pgrid');
+  [['Schema',row.schema_name],['Owner',row.owner],['Type',ot]].forEach(([k,v])=>{
+    if(!v)return;
+    const c=div('pcard');const pk=div('pk');pk.textContent=k;
+    const pv=div('pv');pv.textContent=v;c.append(pk,pv);pgrid.appendChild(c);
+  });
+  // Data Lineage card
+  _addLineageCard(pgrid, row, ot);
+  body.appendChild(pgrid);
   rUsageInline(body,findRelated(row.schema_name||'',row.object_name||'','USAGE_STATS'));
   const defn=row.definition||'';
   if(!defn){
@@ -2388,7 +2614,6 @@ function rView(body,row){
 // syntax-highlighted source code, data lineage section, then related sections.
 function rProc(body,row){
   const ot=(row.object_type||'PROCEDURE').toUpperCase().trim();
-  // Render properties then inject Data Flow button right after TYPE card
   sh(body,'Properties');
   const pgrid=div('pgrid');
   const pairs=[['Schema',row.schema_name,!row.schema_name],['Owner',row.owner,!row.owner],['Type',row.object_type,!row.object_type]];
@@ -2398,7 +2623,7 @@ function rProc(body,row){
     const pv=div('pv'+(dm?' dm':''));pv.textContent=v||'—';pv.title=v||'';
     c.append(pk,pv);pgrid.appendChild(c);
   });
-  // Data Flow card — uses same color as the object's type badge (e.g. PROC = orange)
+  // Data Flow card
   const _dfTH={TABLE:{bg:'#eff6ff',border:'#bfdbfe',text:'#1d4ed8'},
     VIEW:{bg:'#ecfdf5',border:'#a7f3d0',text:'#065f46'},
     'MATERIALIZED VIEW':{bg:'#f5f3ff',border:'#ddd6fe',text:'#5b21b6'},
@@ -2415,16 +2640,14 @@ function rProc(body,row){
   const dfpv=div('pv');dfpv.style.cssText=`display:flex;align-items:center;gap:5px;color:${_dfC.text};font-size:11px;white-space:nowrap`;
   dfpv.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="9" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="16" y="15" width="5" height="5" rx="1"/><path d="M8 11.5h4.5M12.5 11.5V5.5H16M12.5 11.5v6H16"/></svg><span style="font-weight:600">View →</span>';
   dfCard.append(dfpk,dfpv);pgrid.appendChild(dfCard);
+  // Data Lineage card
+  _addLineageCard(pgrid, row, ot);
   body.appendChild(pgrid);
   rUsageInline(body,findRelated(row.schema_name||'',row.object_name||'','USAGE_STATS'));
   const defn=row.definition||'';
   if(!defn){
     const n=div('notice warn');n.innerHTML='<b>Source code not available.</b>';body.appendChild(n);
   } else {
-
-    // Heuristic: if the definition is very short and doesn't end with ; or $$
-    // it was probably truncated by QEV2's 255-char CSV text field limit.
-    // This doesn't affect JSON exports (which have no length limit).
     const looksShort=defn.length<270&&!defn.trimEnd().endsWith(';');
     if(looksShort){
       const n=div('notice warn');
@@ -2433,9 +2656,8 @@ function rProc(body,row){
     }
     sh(body,'Source Code');
     rCode(body,defn,row);
-    rLineage(body,row);
   }
-  appendRelated(body,row,false,true); // skip usage — already placed above
+  appendRelated(body,row,false,true);
 }
 
 // ── CONSTRAINT standalone renderer ───────────────────────────────────────────
@@ -2566,7 +2788,7 @@ function rLineage(body,row){
 
   body.appendChild(box);
 
-  // Flat chip lists below the diagram for easy copy-paste of object names
+  // Flat chip lists of reads/writes for quick reference
   if(refs.length){
     sh(body,'Source Objects');
     const cw=div('chips');refs.forEach(t=>cw.appendChild(mkChip(t,false)));body.appendChild(cw);
@@ -2648,10 +2870,954 @@ function rCode(body,code,row){
   cbr.append(cpb,dlb);
   cbt.append(cbl,cbr);
 
-  // Scrollable pre — hlSQL() injects <span> elements for syntax colouring
-  const cs=div('cscroll');
-  const pre=document.createElement('pre');pre.innerHTML=hlSQL(displayCode);
-  cs.appendChild(pre);blk.append(cbt,cs);body.appendChild(blk);
+  // ── Build the enhanced code panel: fold-gutter | line-gutter | scroll+pre | minimap ──
+  const cwg = div('code-with-gutter');
+
+  // ── 1. Parse fold regions (DECLARE, BEGIN/END, IF/ELSIF/ELSE/LOOP blocks) ──
+  const codeLines = displayCode.split('\n');
+  const foldMap = []; // foldMap[lineIdx] = {type:'open'|'close'|null, pair:lineIdx}
+  codeLines.forEach((_,i)=>foldMap.push({type:null,pair:-1}));
+  const FOLD_OPEN  = /^\s*(declare|begin|if\b|elsif\b|else\b|loop\b|\$\$)\s*$/i;
+  const FOLD_CLOSE = /^\s*(end(\s*;|\s+if\s*;|\s+loop\s*;)?|exception\b|\$\$)/i;
+  const stack=[];
+  codeLines.forEach((l,i)=>{
+    const t=l.trim();
+    if(FOLD_OPEN.test(t)){stack.push(i);foldMap[i].type='open';}
+    else if(FOLD_CLOSE.test(t)&&stack.length){
+      const s=stack.pop();foldMap[i].type='close';
+      foldMap[s].pair=i;foldMap[i].pair=s;
+    }
+  });
+
+  // ── 2. Fold gutter (collapse buttons) ──
+  const foldG=div('fold-gutter');
+  codeLines.forEach((l,i)=>{
+    const btn=document.createElement('div');btn.className='fold-btn';
+    if(foldMap[i].type==='open'&&foldMap[i].pair>i){
+      btn.textContent='▾';btn.title='Collapse block';
+      btn.dataset.line=i;btn.dataset.pair=foldMap[i].pair;
+      btn.onclick=()=>toggleFold(btn,foldG,lineG,cs,miniCanvas);
+    }
+    foldG.appendChild(btn);
+  });
+
+  // ── 3. Line numbers gutter ──
+  const lineG=div('code-gutter');
+  codeLines.forEach((_,i)=>{
+    const ln=document.createElement('div');ln.textContent=i+1;
+    ln.style.lineHeight='1.7';ln.dataset.ln=i;
+    lineG.appendChild(ln);
+  });
+
+  // ── 4. Scrollable pre with hlSQL + clickable refs ──
+  const cs = div('code-scroll');
+  const preEl = document.createElement('pre');
+  preEl.style.padding='0';preEl.style.margin='0';
+  // Render each line as a div.code-line for reliable folding
+  const hlLines = hlSQLWithRefs(displayCode, row).split('\n');
+  hlLines.forEach(lineHtml=>{
+    const ld=document.createElement('div');ld.className='code-line';
+    ld.style.cssText='padding:0 60px 0 14px;min-height:1.7em;white-space:pre';
+    ld.innerHTML=lineHtml;
+    preEl.appendChild(ld);
+  });
+  cs.appendChild(preEl);
+
+  // Sync gutter scroll with code scroll
+  cs.addEventListener('scroll',()=>{
+    lineG.scrollTop=cs.scrollTop;
+    foldG.scrollTop=cs.scrollTop;
+    updateMinimapViewport(minimapVp, cs, miniCanvas);
+  },{ passive:true });
+  // ── 5. Minimap ──
+  const miniWrap=div('code-minimap');
+  const miniCanvas=document.createElement('canvas');
+  miniCanvas.className='minimap-canvas';
+  const minimapVp=div('minimap-viewport');
+  miniWrap.append(miniCanvas,minimapVp);
+
+  // Click + drag minimap to scroll (VS Code style)
+  let _mmDragging=false;
+  const mmScroll=e=>{
+    const rect=miniWrap.getBoundingClientRect();
+    const ratio=Math.max(0,Math.min(1,(e.clientY-rect.top)/miniWrap.offsetHeight));
+    cs.scrollTop=ratio*(cs.scrollHeight-cs.clientHeight);
+  };
+  miniWrap.addEventListener('mousedown',e=>{
+    _mmDragging=true;mmScroll(e);e.preventDefault();
+  });
+  const mmMove=e=>{if(_mmDragging)mmScroll(e);};
+  const mmUp=()=>{_mmDragging=false;};
+  document.addEventListener('mousemove',mmMove);
+  document.addEventListener('mouseup',mmUp);
+  // Clean up listeners when this code panel is eventually removed
+  const cleanupMM=new MutationObserver(()=>{
+    if(!document.contains(miniWrap)){
+      document.removeEventListener('mousemove',mmMove);
+      document.removeEventListener('mouseup',mmUp);
+      cleanupMM.disconnect();
+    }
+  });
+  cleanupMM.observe(document.body,{childList:true,subtree:true});
+
+  cwg.append(foldG,lineG,cs,miniWrap);
+  blk.append(cbt,cwg);
+  body.appendChild(blk);
+
+  // Draw minimap after layout — needs dimensions
+  requestAnimationFrame(()=>{
+    drawMinimap(miniCanvas,preEl,miniWrap);
+    // wire minimap scroll viewport to cs
+    miniWrap._cs=cs;
+  });
+}
+
+// ── Minimap drawing ───────────────────────────────────────────────────────────
+function drawMinimap(canvas, pre, wrap){
+  const W=wrap.offsetWidth||56, H=wrap.offsetHeight||400;
+  if(!W||!H)return;
+  canvas.width=W;canvas.height=H;canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#0a0d14';ctx.fillRect(0,0,W,H);
+  // Use line divs for accurate position mapping
+  const lineDivs=pre.querySelectorAll('.code-line');
+  const totalH=pre.scrollHeight||1;
+  const scale=H/totalH;
+  lineDivs.forEach(ld=>{
+    if(ld.style.display==='none')return;
+    const y=ld.offsetTop*scale;
+    // Draw each coloured token in this line
+    ld.querySelectorAll('span[class]').forEach(sp=>{
+      const cl=sp.className;
+      if(cl==='sql-obj-ref')return; // skip ref wrappers
+      const col=cl==='t-kw'?'#569cd6':cl==='t-str'?'#ce9178':cl==='t-cmt'?'#608b4e':
+                 cl==='t-fn'?'#dcdcaa':cl==='t-num'?'#b5cea8':'#c9d1d9';
+      const x=(sp.offsetLeft/pre.offsetWidth)*W;
+      const w=Math.max(2,(sp.offsetWidth/pre.offsetWidth)*W);
+      ctx.fillStyle=col;
+      ctx.fillRect(x,y,w,Math.max(1,scale*ld.offsetHeight*0.55));
+    });
+  });
+  updateMinimapViewport(wrap.querySelector('.minimap-viewport'), wrap._cs||null, canvas);
+}
+function updateMinimapViewport(vp, scroll, canvas){
+  if(!vp||!scroll||!canvas)return;
+  const H=canvas.offsetHeight||400;
+  const total=Math.max(scroll.scrollHeight,1);
+  const vpH=Math.max(20,(scroll.clientHeight/total)*H);
+  const vpTop=(scroll.scrollTop/total)*H;
+  vp.style.top=vpTop+'px';vp.style.height=vpH+'px';
+}
+
+// ── Code folding ──────────────────────────────────────────────────────────────
+function toggleFold(btn, foldG, lineG, cs, miniCanvas){
+  const startLine=parseInt(btn.dataset.line);
+  const endLine=parseInt(btn.dataset.pair);
+  const isFolded=btn.classList.contains('folded');
+  btn.classList.toggle('folded',!isFolded);
+  btn.textContent=isFolded?'▾':'▸';
+  btn.title=isFolded?'Collapse block':'Expand block';
+
+  // Show/hide line divs in the code scroll area
+  const pre=cs.querySelector('pre');
+  if(!pre)return;
+  const lineDivs=pre.querySelectorAll('.code-line');
+  const gutterLines=lineG.children;
+  const foldBtns=foldG.children;
+
+  for(let i=startLine+1;i<=endLine;i++){
+    const show=isFolded; // if was folded, show now; if was open, hide now
+    if(lineDivs[i])lineDivs[i].style.display=show?'':'none';
+    if(gutterLines[i])gutterLines[i].style.display=show?'':'none';
+    if(foldBtns[i])foldBtns[i].style.display=show?'':'none';
+  }
+  // Show fold placeholder "…" on the open-brace line
+  const openLineDiv=lineDivs[startLine];
+  if(openLineDiv){
+    let ph=openLineDiv.querySelector('.fold-placeholder');
+    if(!isFolded){
+      if(!ph){ph=document.createElement('span');ph.className='fold-placeholder';
+        ph.style.cssText='color:#555;font-style:italic;margin-left:4px';ph.textContent='…';}
+      openLineDiv.appendChild(ph);
+    } else {
+      if(ph)ph.remove();
+    }
+  }
+  // Redraw minimap
+  if(miniCanvas){
+    const wrap=miniCanvas.parentElement;
+    requestAnimationFrame(()=>drawMinimap(miniCanvas,pre,wrap));
+  }
+}
+
+// ── hlSQL with clickable object ref links ─────────────────────────────────────
+// ONLY wraps words that exactly match a known object_name from the loaded rows.
+// Does NOT match variable names, keywords, aliases, or anything not in the tree.
+function hlSQLWithRefs(sql, row){
+  // Build exact-match set — lowercase object_name → row
+  const knownObjs=new Map();
+  if(typeof rows!=='undefined'){
+    rows.forEach(r=>{
+      // Only add if the name looks like a real object (not a single char, not a keyword)
+      const n=r.object_name;
+      if(n&&n.length>1)knownObjs.set(n.toLowerCase(),r);
+    });
+  }
+  if(!knownObjs.size)return hlSQL(sql);
+
+  // Apply normal syntax highlighting first
+  let html=hlSQL(sql);
+
+  // Walk through the HTML, processing text nodes only (outside existing <span> tags)
+  // We only replace words that:
+  //   1. Exactly match a known object_name (case-insensitive)
+  //   2. Are surrounded by non-word characters (true word boundaries)
+  //   3. Are not the current object itself
+  //   4. Are not SQL keywords (already highlighted by hlSQL as t-kw)
+  // We track whether we're inside a span to avoid double-wrapping
+  let result='', i=0, depth=0;
+  while(i<html.length){
+    if(html[i]==='<'){
+      // Find end of tag
+      const j=html.indexOf('>',i);
+      if(j===-1){result+=html.slice(i);break;}
+      const tag=html.slice(i,j+1);
+      if(tag.startsWith('<span'))depth++;
+      else if(tag.startsWith('</span'))depth--;
+      result+=tag;i=j+1;
+    } else if(depth>0){
+      // Inside an existing span — pass through as-is (preserves syntax colours)
+      // BUT still make object refs clickable within colour spans
+      const m=html.slice(i).match(/^([A-Za-z_][A-Za-z0-9_]*)/);
+      if(m){
+        const word=m[1];const lower=word.toLowerCase();
+        const obj=knownObjs.get(lower);
+        if(obj&&(!row||lower!==row.object_name.toLowerCase())){
+          const id=`${obj.schema_name}||${obj.object_type}||${obj.object_name}`;
+          const safeId=id.replace(/'/g,"\'");
+          result+=`<span class="sql-obj-ref" onclick="navToRef('${safeId}','${obj.schema_name.replace(/'/g,"\'")}','${obj.object_type.replace(/'/g,"\'")}','${obj.object_name.replace(/'/g,"\'")}')"`+
+            ` title="${obj.schema_name}.${obj.object_name} (${obj.object_type})"`+
+            ` style="cursor:pointer;border-bottom:1px dotted currentColor">${word}</span>`;
+          i+=word.length;
+        } else {result+=html[i];i++;}
+      } else {result+=html[i];i++;}
+    } else {
+      // Outside any span — plain text region
+      const m=html.slice(i).match(/^([A-Za-z_][A-Za-z0-9_]*)/);
+      if(m){
+        const word=m[1];const lower=word.toLowerCase();
+        const obj=knownObjs.get(lower);
+        if(obj&&(!row||lower!==row.object_name.toLowerCase())){
+          const id=`${obj.schema_name}||${obj.object_type}||${obj.object_name}`;
+          const safeId=id.replace(/'/g,"\'");
+          result+=`<span class="sql-obj-ref" onclick="navToRef('${safeId}','${obj.schema_name.replace(/'/g,"\'")}','${obj.object_type.replace(/'/g,"\'")}','${obj.object_name.replace(/'/g,"\'")}')"`+
+            ` title="${obj.schema_name}.${obj.object_name} (${obj.object_type})"`+
+            ` style="cursor:pointer;border-bottom:1px dotted currentColor">${word}</span>`;
+          i+=word.length;
+        } else {result+=html[i];i++;}
+      } else {result+=html[i];i++;}
+    }
+  }
+  return result;
+}
+
+// navToRef: jump to an object in the tree from a SQL ref click
+function navToRef(id, schema, objType, objName){
+  // Find the full row
+  const r=rows.find(x=>x.schema_name===schema&&x.object_type===objType&&x.object_name===objName);
+  if(!r)return;
+  // Expand schema if collapsed
+  const schemaEl=document.querySelector(`[data-schema="${CSS.escape(schema)}"]`);
+  if(schemaEl&&!schemaEl.classList.contains('s-open'))schemaEl.click();
+  // Scroll to and select the object
+  setTimeout(()=>{
+    const objEl=document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if(objEl){objEl.scrollIntoView({behavior:'smooth',block:'nearest'});objEl.click();}
+    else{selObj(id,r);}
+  },120);
+}
+
+
+
+
+
+
+
+
+// ── Data Lineage full panel ───────────────────────────────────────────────────
+// ── Data Lineage Panel — interactive canvas ──────────────────────────────────
+// Nodes are draggable. Canvas redraws on every frame when needed.
+// Pan by dragging empty space. PNG export captures the canvas.
+
+
+
+// Type colours — light mode (canvas always light like SP flow)
+function lgClr(type,isSelf){return isSelf?LG_TC.SELF:(LG_TC[type.toUpperCase()]||LG_TC.TABLE);}
+
+
+
+
+
+
+// ── Data Lineage Panel ────────────────────────────────────────────────────────
+// HTML card nodes (beautiful CSS cards) + SVG canvas bezier lines underneath.
+// Nodes are draggable via CSS transform. Click only fires if mouse didn't move.
+
+
+// ── Data Lineage — pure canvas, same engine as SP Data Flow ──────────────────
+// HTML .lg-node cards rendered onto canvas via DOM→Image for beautiful nodes.
+// Viewport: world coords, pan/zoom with RAF, identical feel to SP flow.
+
+const _LG={
+  NW:210, NH:34,           // node width/height (world px)
+  CG:70,  RG:10,           // column gap, row gap
+  cv:null, ctx:null,       // canvas + context
+  row:null,                // current row
+  nodes:[], edges:[],      // world-space nodes + edges
+  nm:{},                   // id→node map
+  vp:{x:0,y:0,s:1},       // viewport
+  drag:null, dragOff:{x:0,y:0}, dragMoved:false, _evBound:false,
+  pan:{a:false,sx:0,sy:0,ox:0,oy:0},
+  hov:null, raf:false,
+  dir:'LR',                // layout direction LR | TB
+  nodeImgs:{},             // id→ImageBitmap of rendered card
+};
+
+// Coordinate transforms
+function _lgW2S(wx,wy){return{x:wx*_LG.vp.s+_LG.vp.x+_LG.cv.width/2, y:wy*_LG.vp.s+_LG.vp.y+_LG.cv.height/2};}
+function _lgS2W(sx,sy){return{x:(sx-_LG.cv.width/2-_LG.vp.x)/_LG.vp.s, y:(sy-_LG.cv.height/2-_LG.vp.y)/_LG.vp.s};}
+function _lgHit(sx,sy){const{x:wx,y:wy}=_lgS2W(sx,sy);return _LG.nodes.find(n=>wx>=n.x&&wx<=n.x+_LG.NW&&wy>=n.y&&wy<=n.y+_LG.NH)||null;}
+function _lgSched(){if(!_LG.raf){_LG.raf=true;requestAnimationFrame(()=>{_LG.raf=false;_lgDraw();});}}
+
+// Zoom utility
+function _lgZoom(f,sx,sy){
+  if(!_LG.cv)return;
+  sx=sx??_LG.cv.width/2; sy=sy??_LG.cv.height/2;
+  const{x:wx,y:wy}=_lgS2W(sx,sy);
+  _LG.vp.s=Math.max(0.1,Math.min(4,_LG.vp.s*f));
+  _LG.vp.x=sx-_LG.cv.width/2-wx*_LG.vp.s;
+  _LG.vp.y=sy-_LG.cv.height/2-wy*_LG.vp.s;
+  const pct=document.getElementById('lg-zoom-pct');
+  if(pct)pct.textContent=Math.round(_LG.vp.s*100)+'%';
+  _lgSched();
+}
+
+// Fit all nodes
+function _lgFit(){
+  if(!_LG.nodes.length||!_LG.cv)return;
+  const xs=_LG.nodes.map(n=>n.x), ys=_LG.nodes.map(n=>n.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs)+_LG.NW;
+  const y0=Math.min(...ys),y1=Math.max(...ys)+_LG.NH;
+  const pad=56;
+  const s=Math.min((_LG.cv.width-pad*2)/(x1-x0||1),(_LG.cv.height-pad*2)/(y1-y0||1),1.5);
+  _LG.vp.s=s;
+  _LG.vp.x=-((x0+(x1-x0)/2)*s);
+  _LG.vp.y=-((y0+(y1-y0)/2)*s);
+  const pct=document.getElementById('lg-zoom-pct');
+  if(pct)pct.textContent=Math.round(s*100)+'%';
+  _lgSched();
+}
+
+// Layout nodes by level
+function _lgLayout(){
+  if(!_LG.nodes.length)return;
+  const TB=_LG.dir==='TB';
+  const NW=_LG.NW, NH=_LG.NH;
+
+  const nm={};_LG.nodes.forEach(n=>{nm[n.id]=n; n._col=n.level;});
+  const childrenOf={}, parentOf={};
+  _LG.nodes.forEach(n=>{childrenOf[n.id]=[];parentOf[n.id]=[];});
+  _LG.edges.forEach(e=>{
+    if(childrenOf[e.from])childrenOf[e.from].push(e.to);
+    if(parentOf[e.to])    parentOf[e.to].push(e.from);
+  });
+
+  const byLv={};
+  _LG.nodes.forEach(n=>{(byLv[n.level]=byLv[n.level]||[]).push(n);});
+  const lvs=Object.keys(byLv).map(Number).sort((a,b)=>a-b);
+
+  // --- Main-axis: adaptive spacing per level based on neighbour count ---
+  // More nodes in adjacent levels = more space needed for edges
+  const MAIN_BASE = TB ? NH+90 : NW+100;
+  const CROSS_STEP= TB ? NW+18 : NH+10;
+  const minLv=lvs[0];
+
+  // Assign main-axis positions with adaptive gaps
+  const mainPos={};
+  mainPos[lvs[0]]=0;
+  for(let i=1;i<lvs.length;i++){
+    const prev=lvs[i-1],cur=lvs[i];
+    const prevCount=byLv[prev].length, curCount=byLv[cur].length;
+    const maxCount=Math.max(prevCount,curCount);
+    // Wider gap when many nodes need routing space
+    const gap=MAIN_BASE + Math.max(0,(maxCount-4)*8);
+    mainPos[cur]=mainPos[prev]+gap;
+  }
+  // Centre
+  const mainVals=lvs.map(l=>mainPos[l]);
+  const mainMid=(Math.min(...mainVals)+Math.max(...mainVals))/2;
+  lvs.forEach(l=>{mainPos[l]-=mainMid;});
+
+  // Assign main axis
+  lvs.forEach(lv=>{
+    byLv[lv].forEach(n=>{
+      if(TB) n.y=mainPos[lv]; else n.x=mainPos[lv];
+    });
+  });
+
+  // --- Cross-axis: Sugiyama barycenter, 4 passes ---
+  function getBaryCentre(n, useParents){
+    const neighbors=useParents
+      ? parentOf[n.id].map(id=>nm[id]).filter(Boolean)
+      : childrenOf[n.id].map(id=>nm[id]).filter(Boolean);
+    if(!neighbors.length) return TB?n.x:n.y;
+    return neighbors.reduce((s,nb)=>s+(TB?nb.x+NW/2:nb.y+NH/2),0)/neighbors.length;
+  }
+
+  function spreadLevel(lv){
+    const nodes=byLv[lv];
+    const span=(nodes.length-1)*CROSS_STEP;
+    nodes.forEach((n,i)=>{
+      if(TB) n.x=i*CROSS_STEP-span/2;
+      else   n.y=i*CROSS_STEP-span/2;
+    });
+  }
+
+  // Initial spread
+  lvs.forEach(spreadLevel);
+
+  // Barycenter passes (alternating up/down)
+  for(let pass=0;pass<4;pass++){
+    const order=pass%2===0?[...lvs]:[...lvs].reverse();
+    order.forEach(lv=>{
+      byLv[lv].forEach(n=>{
+        n._bary=getBaryCentre(n, pass%2===0);
+      });
+      byLv[lv].sort((a,b)=>a._bary-b._bary);
+      spreadLevel(lv);
+    });
+  }
+
+  // --- Relaxation: 8 passes pulling each node toward connected neighbours ---
+  for(let pass=0;pass<8;pass++){
+    const order=pass%2===0?[...lvs]:[...lvs].reverse();
+    order.forEach(lv=>{
+      const nodes=byLv[lv], N=nodes.length;
+      // Pull factor: weaker for large columns to prevent oscillation
+      const pull=N===1?0.6:N<=3?0.5:N<=6?0.3:N<=12?0.15:0.07;
+      nodes.forEach(n=>{
+        const allNeighbors=[
+          ...childrenOf[n.id].map(id=>nm[id]).filter(Boolean),
+          ...parentOf[n.id].map(id=>nm[id]).filter(Boolean)
+        ].filter(nb=>nb._col!==n._col);
+        if(!allNeighbors.length)return;
+        const tgt=allNeighbors.reduce((s,nb)=>s+(TB?nb.x+NW/2:nb.y+NH/2),0)/allNeighbors.length;
+        if(TB) n.x=n.x*(1-pull)+tgt*pull-NW/2;
+        else   n.y=n.y*(1-pull)+tgt*pull-NH/2;
+      });
+      // Fix overlaps
+      nodes.sort((a,b)=>TB?a.x-b.x:a.y-b.y);
+      for(let i=1;i<N;i++){
+        const gap=TB?nodes[i].x-(nodes[i-1].x+NW):nodes[i].y-(nodes[i-1].y+NH);
+        if(gap<8){
+          if(TB) nodes[i].x=nodes[i-1].x+NW+8;
+          else   nodes[i].y=nodes[i-1].y+NH+8;
+        }
+      }
+    });
+  }
+
+  // --- Centre each level around the root's cross-axis position ---
+  const rootNode=_LG.nodes.find(n=>n.isSelf);
+  if(rootNode){
+    const rootCross=TB?rootNode.x+NW/2:rootNode.y+NH/2;
+    // Gently push all nodes toward root's cross position by level distance
+    // This prevents nodes far from root drifting sideways
+    _LG.nodes.forEach(n=>{
+      if(n.isSelf)return;
+      const dist=Math.abs(n.level);
+      const pull=Math.max(0.02, 0.12-dist*0.015);
+      const cur=TB?n.x+NW/2:n.y+NH/2;
+      const newCross=cur*(1-pull)+rootCross*pull;
+      if(TB) n.x=newCross-NW/2; else n.y=newCross-NH/2;
+    });
+  }
+
+  // Final: centre whole diagram at origin
+  const allX=_LG.nodes.map(n=>n.x), allY=_LG.nodes.map(n=>n.y);
+  const cx=(Math.min(...allX)+Math.max(...allX)+NW)/2;
+  const cy=(Math.min(...allY)+Math.max(...allY)+NH)/2;
+  _LG.nodes.forEach(n=>{n.x-=cx; n.y-=cy;});
+}
+
+// Draw
+function _lgDraw(){
+  if(!_LG.cv||!_LG.ctx)return;
+  const W=_LG.cv.width,H=_LG.cv.height,ctx=_LG.ctx;
+
+  // BG + dot grid (white, same as SP flow)
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  const sp=Math.max(14,20*_LG.vp.s);
+  const ox=((_LG.vp.x+W/2)%sp+sp)%sp,oy=((_LG.vp.y+H/2)%sp+sp)%sp;
+  ctx.fillStyle='rgba(0,0,0,.055)';
+  for(let x=ox-sp;x<W+sp;x+=sp)for(let y=oy-sp;y<H+sp;y+=sp)ctx.fillRect(x,y,1.2,1.2);
+
+  // Edges — direction-aware routing
+  // In TB mode: exit bottom, enter top (clean vertical flow)
+  // Edges — direction-locked with distributed port positions.
+  // Multiple edges on same node get spread across the edge, not stacked at centre.
+  const TB=_LG.dir==='TB';
+
+  // Pre-compute port indices: for each node+side, how many connections and what index is each
+  const exitIdx={},enterIdx={};   // edgeKey → {i, total}
+  const exitCount={},enterCount={};
+  _LG.edges.forEach(e=>{
+    const k1=e.from+(TB?'_bot':'_right'), k2=e.to+(TB?'_top':'_left');
+    exitCount[k1]=(exitCount[k1]||0)+1;
+    enterCount[k2]=(enterCount[k2]||0)+1;
+  });
+  const exitCur={},enterCur={};
+  _LG.edges.forEach(e=>{
+    const k1=e.from+(TB?'_bot':'_right'), k2=e.to+(TB?'_top':'_left');
+    exitCur[k1]=exitCur[k1]||0;
+    enterCur[k2]=enterCur[k2]||0;
+    exitIdx[e.from+'->'+e.to]={i:exitCur[k1]++,  total:exitCount[k1]};
+    enterIdx[e.from+'->'+e.to]={i:enterCur[k2]++, total:enterCount[k2]};
+  });
+
+  // Get distributed port position along an edge
+  // t: index, n: total, min/max: range on the edge
+  function port(t, total, minP, maxP){
+    if(total===1)return (minP+maxP)/2;
+    const pad=(maxP-minP)*0.15; // 15% padding from corners
+    const usable=maxP-minP-pad*2;
+    return minP+pad + t*(usable/(total-1));
+  }
+
+  _LG.edges.forEach(e=>{
+    const fn=_LG.nm[e.from],tn=_LG.nm[e.to];if(!fn||!tn)return;
+    const isHov=_LG.hov&&(_LG.hov.id===e.from||_LG.hov.id===e.to);
+    const ekey=e.from+'->'+e.to;
+    const ei=exitIdx[ekey], en2=enterIdx[ekey];
+
+    let fx,fy,tx2,ty2,cpx1,cpy1,cpx2,cpy2;
+    if(TB){
+      // Bottom edge of source (spread horizontally), top edge of target (spread horizontally)
+      fx = port(ei.i,  ei.total,  fn.x, fn.x+_LG.NW);
+      fy = fn.y+_LG.NH;
+      tx2= port(en2.i, en2.total, tn.x, tn.x+_LG.NW);
+      ty2= tn.y;
+      const bend=Math.max(Math.abs(ty2-fy)*0.45, 22);
+      cpx1=fx; cpy1=fy+bend; cpx2=tx2; cpy2=ty2-bend;
+    } else {
+      // Right edge of source (spread vertically), left edge of target (spread vertically)
+      fx = fn.x+_LG.NW;
+      fy = port(ei.i,  ei.total,  fn.y, fn.y+_LG.NH);
+      tx2= tn.x;
+      ty2= port(en2.i, en2.total, tn.y, tn.y+_LG.NH);
+      const bend=Math.max(Math.abs(tx2-fx)*0.45, 22);
+      cpx1=fx+bend; cpy1=fy; cpx2=tx2-bend; cpy2=ty2;
+    }
+
+    const sp1=_lgW2S(fx,fy),sp2=_lgW2S(tx2,ty2);
+    const sc1=_lgW2S(cpx1,cpy1),sc2=_lgW2S(cpx2,cpy2);
+    ctx.beginPath();ctx.moveTo(sp1.x,sp1.y);
+    ctx.bezierCurveTo(sc1.x,sc1.y,sc2.x,sc2.y,sp2.x,sp2.y);
+    ctx.strokeStyle=isHov?'#f5ce00':'rgba(185,183,175,0.85)';
+    ctx.lineWidth=isHov?2.5:1.5;ctx.stroke();
+
+    // Arrowhead
+    const ang=Math.atan2(sp2.y-sc2.y,sp2.x-sc2.x);
+    const aw=6*Math.min(_LG.vp.s,1.5);
+    ctx.save();ctx.translate(sp2.x,sp2.y);ctx.rotate(ang);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-aw*1.5,-aw*0.55);ctx.lineTo(-aw*1.5,aw*0.55);
+    ctx.closePath();ctx.fillStyle=isHov?'#f5ce00':'rgba(165,163,155,.9)';ctx.fill();
+    ctx.restore();
+  });
+  // Nodes — draw using TYPE_BADGE_STYLE colours matching .lg-node cards
+  _LG.nodes.forEach(n=>{
+    const{x:sx,y:sy}=_lgW2S(n.x,n.y);
+    const w=_LG.NW*_LG.vp.s,h=_LG.NH*_LG.vp.s;
+    if(sx+w<0||sx>W||sy+h<0||sy>H)return;
+    const isHov=_LG.hov&&_LG.hov.id===n.id;
+    const ot=n.type.toUpperCase();
+    const S=TYPE_BADGE_STYLE[ot]||{bg:'#f3f4f6',color:'#374151'};
+    const isSelf=n.isSelf;
+    const r=5*_LG.vp.s;
+    ctx.save();
+    if(isHov){ctx.shadowBlur=8;ctx.shadowColor='rgba(0,0,0,.12)';}
+    // Card bg — white like .lg-node
+    ctx.beginPath();ctx.roundRect(sx,sy,w,h,r);
+    ctx.fillStyle='#fff';ctx.fill();
+    ctx.strokeStyle=isSelf?'#f5ce00':S.color+'66';
+    ctx.lineWidth=(isSelf?2:1)*_LG.vp.s;ctx.stroke();
+    ctx.shadowBlur=0;
+    // Left stripe (type colour)
+    ctx.beginPath();ctx.roundRect(sx,sy,4*_LG.vp.s,h,[r,0,0,r]);
+    ctx.fillStyle=S.color;ctx.fill();
+    // Type badge (top area)
+    const fs1=Math.max(6,8*_LG.vp.s);
+    ctx.font=`600 ${fs1}px Inter,sans-serif`;
+    ctx.fillStyle=S.color;ctx.textBaseline='top';ctx.textAlign='left';
+    const tag=ot==='MATERIALIZED VIEW'?'MV':ot==='PROCEDURE'?'PROC':ot==='FUNCTION'?'FN':ot;
+    ctx.fillText(tag,sx+7*_LG.vp.s,sy+3*_LG.vp.s);
+    // Schema (right-aligned, small)
+    const fs2=Math.max(5,8*_LG.vp.s);
+    ctx.font=`400 ${fs2}px 'Fira Code',monospace`;
+    ctx.fillStyle='#bbb';ctx.textAlign='right';ctx.textBaseline='middle';
+    let sc=n.schema||'';while(sc.length>2&&ctx.measureText(sc).width>w*0.3)sc=sc.slice(0,-1);
+    ctx.fillText(sc,sx+w-5*_LG.vp.s,sy+h*0.65);
+    // Object name
+    const fs3=Math.max(7,10*_LG.vp.s);
+    ctx.font=`${isSelf?700:500} ${fs3}px 'Fira Code',monospace`;
+    ctx.fillStyle=isSelf?'#7a6600':'#222';ctx.textAlign='left';ctx.textBaseline='middle';
+    const maxW=w*0.60;let nm=n.name;
+    while(nm.length>4&&ctx.measureText(nm).width>maxW)nm=nm.slice(0,-1);
+    if(nm!==n.name)nm+='\u2026';
+    ctx.fillText(nm,sx+7*_LG.vp.s,sy+h*0.65);
+    ctx.restore();
+  });
+}
+
+// Bind events — mirrors SP flow exactly
+function _lgBind(cv){
+  cv.onmousemove=e=>{
+    const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+    if(_LG.drag){const{x:wx,y:wy}=_lgS2W(sx,sy);_LG.drag.x=wx-_LG.dragOff.x;_LG.drag.y=wy-_LG.dragOff.y;_LG.dragMoved=true;_lgSched();return;}
+    if(_LG.pan.a){_LG.vp.x=_LG.pan.ox+(e.clientX-_LG.pan.sx);_LG.vp.y=_LG.pan.oy+(e.clientY-_LG.pan.sy);_lgSched();return;}
+    const prev=_LG.hov;_LG.hov=_lgHit(sx,sy);
+    cv.style.cursor=_LG.hov?'grab':'default';
+    if(prev!==_LG.hov)_lgSched();
+  };
+  cv.onmousedown=e=>{
+    if(e.button!==0)return;
+    const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+    const hit=_lgHit(sx,sy);_LG.dragMoved=false;
+    if(hit){_LG.drag=hit;const{x:wx,y:wy}=_lgS2W(sx,sy);_LG.dragOff={x:wx-hit.x,y:wy-hit.y};cv.style.cursor='grabbing';}
+    else{_LG.pan.a=true;_LG.pan.sx=e.clientX;_LG.pan.sy=e.clientY;_LG.pan.ox=_LG.vp.x;_LG.pan.oy=_LG.vp.y;cv.style.cursor='grabbing';}
+  };
+  cv.onmouseup=e=>{
+    const wasDrag=_LG.drag,wasMoved=_LG.dragMoved;
+    _LG.drag=null;_LG.pan.a=false;cv.style.cursor=_LG.hov?'grab':'default';
+    if(wasDrag&&!wasMoved&&!wasDrag.isSelf){
+      hideLineagePanel();
+      setTimeout(()=>navToRef(wasDrag.schema+'||'+wasDrag.type+'||'+wasDrag.name,wasDrag.schema,wasDrag.type,wasDrag.name),80);
+    }
+  };
+  cv.onmouseleave=()=>{_LG.hov=null;_LG.drag=null;_LG.pan.a=false;_lgSched();};
+  cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect();_lgZoom(e.deltaY<0?1.12:0.89,e.clientX-r.left,e.clientY-r.top);};
+  if(!_LG._evBound){_LG._evBound=true;
+    window.addEventListener('mouseup',()=>{_LG.drag=null;_LG.pan.a=false;});
+  window.addEventListener('resize',()=>{
+    if(!document.getElementById('lineage-panel').classList.contains('vis'))return;
+    const wrap=document.getElementById('lineage-scroll');
+    if(_LG.cv&&wrap){_LG.cv.width=wrap.clientWidth||900;_LG.cv.height=wrap.clientHeight||500;_lgSched();}
+  });
+  } // end _evBound guard
+}
+
+function showLineagePanel(row){
+  const det=g('det');det.style.display='none';det.classList.remove('vis');
+  document.getElementById('lineage-panel').classList.add('vis');
+  document.getElementById('lg-title').textContent=row.schema_name+'.'+row.object_name+' \u2014 Data Lineage';
+  document.getElementById('lg-stats').textContent='Loading\u2026';
+  const depthEl=document.getElementById('lg-depth');if(depthEl)depthEl.textContent='';
+  const pctEl=document.getElementById('lg-zoom-pct');if(pctEl)pctEl.textContent='100%';
+  _LG.row=row;_LG.nodes=[];_LG.edges=[];_LG.nm={};_LG.hov=null;_LG.drag=null;_LG.pan.a=false;_LG.vp={x:0,y:0,s:1};
+
+  const wrap=document.getElementById('lineage-scroll');
+  wrap.innerHTML='';wrap.style.cssText='flex:1;overflow:hidden;padding:0;position:relative';
+  const cv=document.createElement('canvas');
+  cv.style.cssText='display:block;width:100%;height:100%';
+  wrap.appendChild(cv);
+  _LG.cv=cv;cv.width=wrap.clientWidth||900;cv.height=wrap.clientHeight||500;
+  _LG.ctx=cv.getContext('2d',{alpha:false});
+  _lgDraw();_lgBind(cv);
+
+  fetch('/api/lineage?schema='+encodeURIComponent(row.schema_name)+'&name='+encodeURIComponent(row.object_name))
+    .then(r=>r.json())
+    .then(data=>{
+      if(data.error||!data.nodes?.length){document.getElementById('lg-stats').textContent='No lineage found';return;}
+      document.getElementById('lg-stats').textContent=data.upstream_count+'\u2191  '+data.downstream_count+'\u2193';
+      if(depthEl)depthEl.textContent='depth: '+data.depth;
+      _LG.nodes=data.nodes.map(n=>({id:n.id,name:n.name,schema:n.schema,type:(n.type||'TABLE').toUpperCase(),isSelf:n.role==='self',level:n.level,x:0,y:0}));
+      _LG.edges=data.edges.map(e=>({from:e.from,to:e.to}));
+      _LG.nm={};_LG.nodes.forEach(n=>{_LG.nm[n.id]=n;});
+      _lgLayout();_lgFit();
+    })
+    .catch(()=>{document.getElementById('lg-stats').textContent='Error loading lineage';});
+}
+
+// Toolbar button wiring
+window.addEventListener('load',()=>{
+  const lb=id=>document.getElementById(id);
+  if(lb('lg-fit'))    lb('lg-fit').onclick=_lgFit;
+  if(lb('lg-zoom-in'))lb('lg-zoom-in').onclick=()=>_lgZoom(1.2);
+  if(lb('lg-zoom-out'))lb('lg-zoom-out').onclick=()=>_lgZoom(0.83);
+  if(lb('lg-dir'))    lb('lg-dir').onclick=()=>{
+    _LG.dir=_LG.dir==='LR'?'TB':'LR';
+    const lbl=lb('lg-dir-label');if(lbl)lbl.textContent=_LG.dir;
+    const ico=lb('lg-dir-icon');
+    if(ico)ico.innerHTML=_LG.dir==='TB'
+      ?'<line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 5 19 12"/>'
+      :'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17"/><polyline points="17 7 17 17"/>';
+    if(_LG.nodes.length){_lgLayout();_lgFit();}
+  };
+  if(lb('lg-png'))    lb('lg-png').onclick=_lgExportPNG;
+});
+
+function _lgExportPNG(){
+  if(!_LG.nodes.length||!_LG.row)return;
+  const PAD=48,DPR=2;
+  const xs=_LG.nodes.map(n=>n.x),ys=_LG.nodes.map(n=>n.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs)+_LG.NW;
+  const y0=Math.min(...ys),y1=Math.max(...ys)+_LG.NH;
+  const W=x1-x0+PAD*2,H=y1-y0+PAD*2;
+  const off=document.createElement('canvas');
+  off.width=W*DPR;off.height=H*DPR;
+  const ctx=off.getContext('2d');ctx.scale(DPR,DPR);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const sp=22;ctx.fillStyle='rgba(0,0,0,.055)';
+  for(let x=0;x<W;x+=sp)for(let y=0;y<H;y+=sp)ctx.fillRect(x,y,1.2,1.2);
+  const ox=-x0+PAD,oy=-y0+PAD;
+  // Edges — distributed ports, direction-locked (PNG export)
+  const TB=_LG.dir==='TB';
+  const pxC={},pnC={},pxI={},pnI={};
+  _LG.edges.forEach(e=>{pxC[e.from]=(pxC[e.from]||0)+1; pnC[e.to]=(pnC[e.to]||0)+1;});
+  const pxCur={},pnCur={};
+  _LG.edges.forEach(e=>{
+    pxCur[e.from]=pxCur[e.from]||0; pnCur[e.to]=pnCur[e.to]||0;
+    pxI[e.from+'->'+e.to]=pxCur[e.from]++; pnI[e.from+'->'+e.to]=pnCur[e.to]++;
+  });
+  function prt(i,total,a,b){if(total===1)return(a+b)/2;const p=(b-a)*.15;return a+p+i*((b-a-p*2)/(total-1));}
+  _LG.edges.forEach(e=>{
+    const fn=_LG.nm[e.from],tn=_LG.nm[e.to];if(!fn||!tn)return;
+    const ek=e.from+'->'+e.to;
+    let sx2,sy2,tx2,ty2,cpx1,cpy1,cpx2,cpy2;
+    if(TB){
+      sx2=prt(pxI[ek],pxC[e.from],fn.x,fn.x+_LG.NW)+ox; sy2=fn.y+_LG.NH+oy;
+      tx2=prt(pnI[ek],pnC[e.to],  tn.x,tn.x+_LG.NW)+ox; ty2=tn.y+oy;
+      const bend=Math.max(Math.abs(ty2-sy2)*0.45,22);
+      cpx1=sx2;cpy1=sy2+bend;cpx2=tx2;cpy2=ty2-bend;
+    } else {
+      sx2=fn.x+_LG.NW+ox; sy2=prt(pxI[ek],pxC[e.from],fn.y,fn.y+_LG.NH)+oy;
+      tx2=tn.x+ox;         ty2=prt(pnI[ek],pnC[e.to],  tn.y,tn.y+_LG.NH)+oy;
+      const bend=Math.max(Math.abs(tx2-sx2)*0.45,22);
+      cpx1=sx2+bend;cpy1=sy2;cpx2=tx2-bend;cpy2=ty2;
+    }
+    ctx.beginPath();ctx.moveTo(sx2,sy2);
+    ctx.bezierCurveTo(cpx1,cpy1,cpx2,cpy2,tx2,ty2);
+    ctx.strokeStyle='rgba(180,178,170,.85)';ctx.lineWidth=1.5;ctx.stroke();
+    const ang=Math.atan2(ty2-cpy2,tx2-cpx2);const aw=6;
+    ctx.save();ctx.translate(tx2,ty2);ctx.rotate(ang);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-aw*1.5,-aw*.55);ctx.lineTo(-aw*1.5,aw*.55);
+    ctx.closePath();ctx.fillStyle='rgba(160,158,150,.9)';ctx.fill();ctx.restore();
+  });
+  // Nodes
+  _LG.nodes.forEach(n=>{
+    const nx=n.x+ox,ny=n.y+oy,nw=_LG.NW,nh=_LG.NH,r=5;
+    const S=TYPE_BADGE_STYLE[n.type]||{bg:'#f3f4f6',color:'#374151'};
+    const isSelf=n.isSelf;
+    ctx.beginPath();ctx.roundRect(nx,ny,nw,nh,r);ctx.fillStyle='#fff';ctx.fill();
+    ctx.strokeStyle=isSelf?'#f5ce00':S.color+'66';ctx.lineWidth=isSelf?2:1;ctx.stroke();
+    ctx.beginPath();ctx.roundRect(nx,ny,4,nh,[r,0,0,r]);ctx.fillStyle=S.color;ctx.fill();
+    ctx.font='600 8px Inter,sans-serif';ctx.fillStyle=S.color;ctx.textBaseline='top';ctx.textAlign='left';
+    const tag=n.type==='MATERIALIZED VIEW'?'MV':n.type==='PROCEDURE'?'PROC':n.type==='FUNCTION'?'FN':n.type;
+    ctx.fillText(tag,nx+7,ny+3);
+    ctx.font='400 8px Fira Code,monospace';ctx.fillStyle='#bbb';ctx.textAlign='right';ctx.textBaseline='middle';
+    let sc=n.schema||'';while(sc.length>2&&ctx.measureText(sc).width>60)sc=sc.slice(0,-1);
+    ctx.fillText(sc,nx+nw-5,ny+nh*.65);
+    ctx.font=(isSelf?'700':'500')+' 10px Fira Code,monospace';ctx.fillStyle=isSelf?'#7a6600':'#1a1a1a';ctx.textAlign='left';ctx.textBaseline='middle';
+    let nm=n.name;while(nm.length>4&&ctx.measureText(nm).width>nw*.60)nm=nm.slice(0,-1);
+    if(nm!==n.name)nm+='\u2026';ctx.fillText(nm,nx+7,ny+nh*.65);
+  });
+  const a=document.createElement('a');
+  a.download=_LG.row.schema_name+'.'+_LG.row.object_name+'_lineage.png';
+  a.href=off.toDataURL('image/png');a.click();
+}
+function _mkLgNode(node, isSelf){
+  const el=div('lg-node'+(isSelf?' self':''));
+  const ot=(node.type||'TABLE').toUpperCase();
+  const s=TYPE_BADGE_STYLE[ot]||{bg:'#f3f4f6',color:'#374151'};
+  const badge=document.createElement('span');badge.className='obj-type-badge';
+  badge.style.cssText='background:'+s.bg+';color:'+s.color+';flex-shrink:0';
+  badge.textContent=ot==='MATERIALIZED VIEW'?'MV':ot==='PROCEDURE'?'PROC':ot==='FUNCTION'?'FN':ot;
+  const nm=document.createElement('span');nm.className='lg-node-name';
+  nm.textContent=node.name;nm.title=node.schema+'.'+node.name+' ('+ot+')';
+  const sc=document.createElement('span');sc.className='lg-node-schema';sc.textContent=node.schema;
+  el.append(badge,nm,sc);
+  if(!isSelf){
+    el.onclick=()=>{
+      hideLineagePanel();
+      setTimeout(()=>navToRef(node.schema+'||'+node.type+'||'+node.name,node.schema,node.type,node.name),80);
+    };
+  }
+  return el;
+}
+
+// ── Data Lineage toggle ────────────────────────────────────────────────────────
+function hideLineagePanel(){
+  const lp=document.getElementById('lineage-panel');
+  if(lp)lp.classList.remove('vis');
+  const det=g('det');
+  if(det){det.style.display='flex';det.classList.add('vis');}
+}
+
+function toggleLineageSection(row){showLineagePanel(row);}
+
+
+// Scans all loaded rows to find:
+//   READS FROM: objects whose name appears after FROM/JOIN in this object's DDL
+//   USED BY:    objects whose DDL contains this object's name after FROM/JOIN/INSERT INTO
+// Only matches against actual object_names in the loaded profile — no false positives.
+
+function _buildObjNameSet(){
+  // lowercase set of all known object names
+  const s=new Set();
+  rows.forEach(r=>{if(r.object_name&&r.object_name.length>1)s.add(r.object_name.toLowerCase());});
+  return s;
+}
+
+// ── Lineage direction helpers ─────────────────────────────────────────────────
+// UPSTREAM  = who writes INTO this object (INSERT/UPDATE/TRUNCATE) → producers
+// DOWNSTREAM = who reads FROM this object (SELECT FROM/JOIN)       → consumers
+
+function _findUpstream(objName, allRows){
+  const nm=objName.toLowerCase();
+  const safe=nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp('\\b(?:INSERT\\s+INTO|UPDATE|TRUNCATE\\s+(?:TABLE\\s+)?)\\s+(?:"?[\\w]+"?\\.)?"?'+safe+'(?![\\w])','i');
+  return allRows.filter(r=>{
+    if(r.object_name.toLowerCase()===nm)return false;
+    const ot=(r.object_type||'').toUpperCase();
+    if(!['PROCEDURE','FUNCTION','VIEW','MATERIALIZED VIEW'].includes(ot))return false;
+    return re.test(r.definition||'');
+  });
+}
+
+function _findDownstream(objName, allRows){
+  const nm=objName.toLowerCase();
+  const safe=nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp('\\b(?:FROM|JOIN)\\s+(?:"?[\\w]+"?\\.)?"?'+safe+'(?![\\w])','i');
+  return allRows.filter(r=>{
+    if(r.object_name.toLowerCase()===nm)return false;
+    const ot=(r.object_type||'').toUpperCase();
+    if(!['PROCEDURE','FUNCTION','VIEW','MATERIALIZED VIEW'].includes(ot))return false;
+    return re.test(r.definition||'');
+  });
+}
+
+// _extractReadsFrom — used by BFS canvas builder
+function _extractReadsFrom(ddl, selfName, knownNames){
+  const found=new Set();
+  const pat=/\b(?:FROM|JOIN)\s+(?:"?[\w]+"?\.)?"?([\w]+)"?/gi;
+  let m;
+  while((m=pat.exec(ddl))!==null){
+    const n=m[1].toLowerCase();
+    if(n!==selfName.toLowerCase()&&knownNames.has(n))found.add(n);
+  }
+  return [...found].map(n=>rows.find(r=>r.object_name.toLowerCase()===n)).filter(Boolean);
+}
+
+// _extractUsedBy — used by BFS canvas builder (combines both directions)
+function _extractUsedBy(schema, name){
+  return [..._findUpstream(name, rows), ..._findDownstream(name, rows)]
+    .filter((r,i,a)=>a.findIndex(x=>x.object_name===r.object_name&&x.schema_name===r.schema_name)===i);
+}
+
+
+function rDataLineage(body, row){
+  // Build the section with sh() header — matches rest of detail panel style
+  const secHdr=sh(body,'Data Lineage');
+
+  const panel=div('lineage-panel');
+  const hdr=div('lineage-hdr');
+  const htitle=div('lineage-hdr-title');htitle.textContent='';  // count injected after fetch
+  const badge=div('dep-count-badge');badge.textContent='…';
+  hdr.append(htitle,badge);
+  const flow=div('lineage-flow');
+  panel.append(hdr,flow);
+  body.appendChild(panel);
+
+  fetch(`/api/lineage?schema=${encodeURIComponent(row.schema_name)}&name=${encodeURIComponent(row.object_name)}`)
+    .then(r=>r.json())
+    .then(data=>{
+      const total=(data.upstream_count||0)+(data.downstream_count||0);
+      if(!total||data.error){panel.remove();if(secHdr)secHdr.remove();return;}
+
+      badge.textContent=total;
+      flow.innerHTML='';
+
+      const upstream  =data.nodes.filter(n=>n.role==='upstream').sort((a,b)=>b.level-a.level);
+      const self      =data.nodes.filter(n=>n.role==='self');
+      const downstream=data.nodes.filter(n=>n.role==='downstream').sort((a,b)=>a.level-b.level);
+      const MAX=8;
+
+      // ── Upstream column ──────────────────────────────────────────────────
+      if(upstream.length){
+        const col=div('lineage-col');
+        const lbl=div('lineage-col-lbl');
+        lbl.textContent=`Upstream (${upstream.length})`;
+        lbl.title='Objects that write data INTO this (INSERT / UPDATE / TRUNCATE)';
+        col.appendChild(lbl);
+        upstream.slice(0,MAX).forEach(n=>col.appendChild(_mkLNode(n)));
+        if(upstream.length>MAX){
+          const m=div('lineage-more');
+          m.textContent=`+${upstream.length-MAX} more`;
+          col.appendChild(m);
+        }
+        flow.appendChild(col);
+        flow.appendChild(_mkArrow());
+      }
+
+      // ── Self column ───────────────────────────────────────────────────────
+      const selfCol=div('lineage-col');
+      const selfLbl=div('lineage-col-lbl');selfLbl.textContent='This Object';selfCol.appendChild(selfLbl);
+      if(self.length) selfCol.appendChild(_mkLNode(self[0]));
+      flow.appendChild(selfCol);
+
+      // ── Downstream column ─────────────────────────────────────────────────
+      if(downstream.length){
+        flow.appendChild(_mkArrow());
+        const col2=div('lineage-col');
+        const lbl2=div('lineage-col-lbl');
+        lbl2.textContent=`Downstream (${downstream.length})`;
+        lbl2.title='Objects that read FROM this (SELECT FROM / JOIN)';
+        col2.appendChild(lbl2);
+        downstream.slice(0,MAX).forEach(n=>col2.appendChild(_mkLNode(n)));
+        if(downstream.length>MAX){
+          const m=div('lineage-more');
+          m.textContent=`+${downstream.length-MAX} more`;
+          col2.appendChild(m);
+        }
+        flow.appendChild(col2);
+      }
+    })
+    .catch(()=>{panel.remove();if(secHdr)secHdr.remove();});
+}
+
+function _mkLNode(node){
+  const isSelf=node.role==='self';
+  const el=div('lineage-node'+(isSelf?' self-node':''));
+  const ot=(node.type||'TABLE').toUpperCase();
+  const s=TYPE_BADGE_STYLE[ot]||{bg:'#f3f4f6',color:'#374151'};
+  const badge=document.createElement('span');badge.className='obj-type-badge';
+  badge.style.cssText=`background:${s.bg};color:${s.color}`;
+  badge.textContent=ot==='MATERIALIZED VIEW'?'MV':ot==='PROCEDURE'?'PROC':ot==='FUNCTION'?'FN':ot;
+  const nm=document.createElement('span');nm.className='lineage-node-name';
+  nm.textContent=node.name;nm.title=`${node.schema}.${node.name}`;
+  el.append(badge,nm);
+  if(!isSelf){
+    el.onclick=()=>navToRef(
+      `${node.schema}||${node.type}||${node.name}`,
+      node.schema, node.type, node.name);
+  }
+  return el;
+}
+
+function _mkArrow(){
+  const a=div('lineage-arrow-col');
+  a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>';
+  return a;
 }
 
 
@@ -3490,8 +4656,12 @@ function fExportPNG(){
 }
 
 // ── Show flow panel ───────────────────────────────────────────────
-function showFlowPanel(row){
-  const det=g('det');det.style.display='none';det.classList.remove('vis');
+// ── Data Lineage Canvas — full-depth upstream/downstream graph ─────────────────
+// Builds a node/edge graph by recursively scanning all loaded objects'
+// DDL for references to each other. Uses the same flow canvas engine as SP data flow.
+
+
+function showFlowPanel(row){  const det=g('det');det.style.display='none';det.classList.remove('vis');
   g('flow-panel').classList.add('vis');
   _frow=row;g('flow-sp-name').textContent=row.schema_name+'.'+row.object_name;
   const wrap=g('flow-canvas-wrap');const cv=g('flow-canvas');

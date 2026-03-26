@@ -65,6 +65,7 @@ def upload():
         # Update active profile object count if one is open
         if _active_profile['slug']:
             profile_manager.update_object_count(_active_profile['slug'], len(rows))
+        _invalidate_lineage_cache()   # force rebuild on next lineage request
         return jsonify({'rows': rows, 'count': len(rows), 'filename': filename,
                         'type': result['type'],
                         'force_update': result['type'] == 'GRANT',
@@ -189,8 +190,53 @@ def api_ddl_stats():
     return jsonify(ddl_store.stats())
 
 
-@app.route('/api/ddl')
-def api_ddl():
+import lineage_engine as _le
+
+# Pre-built ref_cache — rebuilt whenever the store is loaded
+_lineage_ref_cache: dict = {}
+_lineage_infra: set = set()
+
+def _get_ref_cache():
+    global _lineage_ref_cache, _lineage_infra
+    if not _lineage_ref_cache:
+        rows = _build_ui_rows()
+        known = _le._known_name_set(rows)
+        _lineage_ref_cache, _lineage_infra = _le._build_ref_cache(rows, known)
+    return _lineage_ref_cache, _lineage_infra
+
+def _invalidate_lineage_cache():
+    global _lineage_ref_cache, _lineage_infra
+    _lineage_ref_cache = {}
+    _lineage_infra = set()
+
+
+@app.route('/api/lineage')
+def api_lineage():
+    """
+    GET /api/lineage?schema=<schema>&name=<name>
+    Returns full upstream/downstream lineage graph for the object.
+    Python engine handles all analysis — UI only renders.
+    """
+    schema = (request.args.get('schema') or '').strip()
+    name   = (request.args.get('name')   or '').strip()
+    if not schema or not name:
+        return jsonify({'error': 'schema and name required', 'code': 'BAD_REQUEST'})
+
+    rows = _build_ui_rows()
+    root = next((r for r in rows
+                 if r['schema_name'] == schema and r['object_name'] == name), None)
+    if not root:
+        return jsonify({'error': f'Object not found: {schema}.{name}', 'code': 'NOT_FOUND'})
+
+    try:
+        ref_cache, infra = _get_ref_cache()
+        result = _le.build_lineage(root, rows, ref_cache=ref_cache, infra=infra)
+        return jsonify(result)
+    except Exception as exc:
+        traceback.print_exc()
+        return jsonify({'error': str(exc), 'code': 'LINEAGE_ERROR'})
+
+
     schema = (request.args.get('schema') or '').strip()
     name   = (request.args.get('name')   or '').strip()
     if not schema or not name:
