@@ -784,9 +784,6 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
     </button>
   </nav>
 
-  <!-- Hidden file input — used by Open Files action -->
-  <input type="file" id="fi" accept=".csv,.json" multiple style="display:none" onchange="handleFiles(this.files)">
-
   <!-- Search — centred, shifted slightly right to balance nav buttons on left -->
   <div style="position:absolute;left:55%;transform:translateX(-50%);width:280px">
     <div class="search">
@@ -823,7 +820,7 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
         </div>
         <div class="dh-t">No data loaded</div>
-        <div class="dh-s">Click use <b>Home → Open Files</b><br>or <b>Home → Create Profile</b><br>to load your Redshift exports</div>
+        <div class="dh-s">Use <b>Home → Create Profile</b><br>to load your Redshift exports</div>
       </div>
       <div id="tree"></div>
     </div>
@@ -861,10 +858,6 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
         <div class="w-tagline">Explore · Create · Analyze</div>
       </div>
       <div class="w-desc">Load your Redshift metadata exports to explore schemas, trace data lineage, and inspect stored procedures.</div>
-      <button class="w-cta" onclick="openFile()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add File →
-      </button>
       <div class="w-features">
         <div class="w-feat">
           <div class="w-feat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
@@ -902,7 +895,7 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
     <!-- SCRIPTS STATUS -->
     <div id="scripts-status">
       <div>
-        <div class="scripts-hd">Redshift Lens</div>
+        <div class="scripts-hd" id="scripts-profile-name">Redshift Lens</div>
         <div class="scripts-sub">Select an object in the tree to explore · Scripts status below</div>
       </div>
       <div class="scripts-grid" id="scripts-grid"></div>
@@ -1054,7 +1047,7 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
           <li>Dark / light theme</li>
         </ul>
         <h3>How to Use</h3>
-        <p>Run the 4 SQL scripts in Redshift Query Editor v2, export the results as JSON, then load them here using <strong>Add File</strong>. For auto-load on startup, place the JSON files in a <code>data/</code> folder next to <code>app.py</code>.</p>
+        <p>Run the 4 SQL scripts in Redshift Query Editor v2, export the results as JSON, then create a profile via <strong>Home → Create Profile</strong> to load them. For auto-load on startup, place the JSON files in a <code>data/</code> folder next to <code>app.py</code>.</p>
         <h3>Version</h3>
         <p>Redshift Lens · Built with Flask + Vanilla JS · Runs locally on port 5000</p>
       </div>
@@ -1071,7 +1064,7 @@ table.ct{width:100%;border-collapse:collapse;table-layout:fixed}
       <div class="modal-body">
         <h3>Loading Data</h3>
         <ul>
-          <li>Click <strong>Add File</strong> to load JSON exports from Redshift QEV2</li>
+          <li>Use <strong>Home → Create Profile</strong> to load JSON exports from Redshift QEV2</li>
           <li>Load files in any order — grants auto-merge into existing objects</li>
           <li>Place files in <code>data/</code> next to <code>app.py</code> for auto-load on startup</li>
         </ul>
@@ -1343,159 +1336,6 @@ function showError(title,msg,hint){g('eb-title').textContent=title||'Error';g('e
 function hideError(){g('error-banner').classList.remove('visible');}
 function showWarn(title,msg,hint){g('wb-title').textContent=title||'Warning';g('wb-msg').textContent=msg||'';g('wb-hint').textContent=hint||'';g('warn-banner').classList.add('visible');}
 function hideWarn(){g('warn-banner').classList.remove('visible');}
-
-// ── File picker trigger ────────────────────────────────────────────────────────
-// The real <input type="file"> is hidden (display:none). Toolbar buttons and the
-// welcome CTA call openFile() to programmatically trigger the browser's file
-// picker, then handleFiles() is called via the input's onchange handler.
-function openFile(){g('fi').click();}
-
-// ── File upload handler ────────────────────────────────────────────────────────
-// Called by the hidden <input type="file"> onchange handler.
-// Uploads all selected files in parallel using Promise.all, accumulates rows,
-// then builds the tree and updates the UI once all requests settle.
-function handleFiles(fl){
-  if(!fl.length)return;
-  const arr=Array.from(fl);
-  const lbl=arr.length===1?arr[0].name:arr.length+' files';
-
-  showOv('Loading '+lbl,'Sending to parser…',5);
-  lbOn();hideError();hideWarn();
-
-  let done=0,errCount=0,newRows=0,errs=[],grantWarn=null;
-
-  // Upload all files in parallel — one fetch per file
-  Promise.all(arr.map(f=>{
-    const fd=new FormData();
-    fd.append('file',f);
-    // Pass the extension so the server can skip auto-detection (minor perf win)
-    fd.append('ext',f.name.split('.').pop().toLowerCase());
-
-    return fetch('/upload',{method:'POST',body:fd})
-      .then(r=>r.json())
-      .then(d=>{
-        done++;
-        // Update overlay progress (5% base + up to 80% for file processing)
-        showOv('Loading '+lbl,
-               'Processed '+done+'/'+arr.length+' file'+(arr.length>1?'s':'')+'\u2026',
-               5+Math.round((done/arr.length)*80));
-
-        if(d.error){
-          errCount++;
-          errs.push({file:f.name,error:d.error,hint:d.hint||'',code:d.code||'ERROR'});
-          dbg(`✗ ${f.name}: ${d.error} [${d.code||'ERR'}]`,'error');
-          return;
-        }
-
-        // Merge rows: add new ones, UPDATE existing ones (grants/owner may have changed)
-        const existingIdx={};
-        rows.forEach((r,i)=>{ existingIdx[r.schema_name+'||'+r.object_name]=i; });
-        let updatedCount=0;
-        const freshRows=[];
-
-        if(d.force_update){
-          // Grant file: server returns ALL objects enriched with grants.
-          // Replace every existing row that now has grants or owner info.
-          (d.rows||[]).forEach(r=>{
-            const key=r.schema_name+'||'+r.object_name;
-            if(key in existingIdx){
-              rows[existingIdx[key]]=r;  // full replacement — picks up grants + owner
-              updatedCount++;
-            } else {
-              freshRows.push(r);
-            }
-          });
-        } else {
-          (d.rows||[]).forEach(r=>{
-            const key=r.schema_name+'||'+r.object_name;
-            if(key in existingIdx){
-              // Update if enriched with new grants or owner
-              const old=rows[existingIdx[key]];
-              const hasNewGrants = (r.definition||'').includes('-- Grants') && !(old.definition||'').includes('-- Grants');
-              const hasNewOwner  = r.owner && !old.owner;
-              if(hasNewGrants||hasNewOwner){
-                rows[existingIdx[key]]=Object.assign({},old,r);
-                updatedCount++;
-              }
-            } else {
-              freshRows.push(r);
-            }
-          });
-        }
-
-        rows=rows.concat(freshRows);
-        files.push(f.name);
-        newRows+=freshRows.length;
-        dbg(`✓ ${f.name} — ${freshRows.length} new, ${updatedCount} updated, total=${rows.length}`,'ok');
-
-        (d.warnings||[]).forEach(w=>{
-          if(w.code==='GRANTS_LOADED') grantWarn=w;
-          else if(w.code==='NO_CORE_OBJECTS')
-            showWarn('\u26A0  Script 01 not loaded',w.message,w.hint);
-          else
-            showWarn(w.code,w.message,w.hint);
-          dbg(`⚠ warning [${w.code}]: ${w.message}`,'warn');
-        });
-      })
-      .catch(e=>{
-        // Network-level failure (server unreachable, CORS, etc.)
-        errCount++;
-        errs.push({file:f.name,error:'Network error: '+e.message,hint:'Check your connection.',code:'NETWORK_ERROR'});
-      });
-  })).then(()=>{
-    // All fetches have settled (resolved or rejected)
-
-    if(errCount>0&&rows.length===0){
-      // Every file failed and we have nothing to show — display red error banner
-      lbOff();hideOv();
-      const e=errs[0];
-      showError(
-        errCount===1?`Cannot load "${e.file}"`:`${errCount}/${arr.length} files failed`,
-        e.error,e.hint
-      );
-      return;
-    }
-
-    if(errCount>0){
-      // Some files failed but we have at least some data — show warning instead
-      const e=errs[0];
-      showWarn(`${errCount} file${errCount>1?'s':''} failed`,e.error,e.hint);
-    }
-
-    // Build the tree index and render the UI.
-    // The 120ms setTimeout gives the browser a chance to paint the overlay
-    // progress bar at 95% before the (potentially slow) DOM build begins.
-    showOv('Building tree\u2026','Organising '+rows.length+' objects',95);
-    setTimeout(()=>{
-      buildTree();
-      renderTree(g('srch').value||'');
-      updateSB();
-      updateScripts();
-      lbOff();
-      hideOv();
-      // If an object detail is open, refresh it so grants/owner show immediately
-      if(activeId){
-        const parts=activeId.split('||');
-        const refreshRow=rows.find(r=>r.schema_name===parts[0]&&r.object_name===parts[2]);
-        if(refreshRow)renderDetail(refreshRow);
-      }
-      if(rows.length>0){
-        if(grantWarn){
-          toast(grantWarn.message);
-        } else {
-          toast(arr.length===1
-            ?`Loaded ${arr[0].name} \u2014 ${newRows} objects`
-            :`${arr.length-errCount} files \u2014 ${newRows} objects`);
-        }
-      }
-    },120);
-  });
-
-  // Reset the file input so selecting the same file again fires onchange
-  g('fi').value='';
-  // Fetch store stats so grant status shows correctly in scripts panel
-  fetch('/api/ddl-stats').then(r=>r.json()).then(s=>{window._ddlStats=s;}).catch(()=>{});
-}
 
 // ── Back to scripts overview ───────────────────────────────────────────────────
 function backToScripts(){
@@ -1866,6 +1706,8 @@ function _setActiveProfile(p){
   _activeProfile = p || null;
   const lbl = document.getElementById('schema-explorer-lbl');
   if(lbl) lbl.textContent = p ? p.name : 'Schema Explorer';
+  const hd = document.getElementById('scripts-profile-name');
+  if(hd) hd.textContent = p ? p.name : 'Redshift Lens';
   const closeBtn = document.getElementById('sm-close-profile');
   if(closeBtn) closeBtn.style.display = p ? '' : 'none';
 }
@@ -1927,6 +1769,15 @@ async function cpCreate(){
     const resp=await fetch('/api/profiles/create',{method:'POST',body:fd});
     const d=await resp.json();
     if(d.error){toast('Error: '+d.error);btn.textContent='Create';btn.disabled=false;return;}
+
+    // Block if no DDL objects were parsed
+    if(!d.count||d.count===0){
+      btn.textContent='Create';btn.disabled=false;
+      showError('No objects loaded',
+        'None of the uploaded files contained recognisable TABLE, VIEW, PROCEDURE, or GRANT data.',
+        'Make sure you export from Redshift Query Editor v2 as JSON.');
+      return;
+    }
 
     // Load the returned rows into the UI
     rows=d.rows||[];
@@ -2022,7 +1873,12 @@ async function closeActiveProfile(){
   try{
     await fetch('/api/profiles/close',{method:'POST'});
     rows=[];files=[];buildTree();renderTree('');updateSB();updateScripts();
+    g('flow-panel').classList.remove('vis');
+    g('lineage-panel').classList.remove('vis');
     g('det').classList.remove('vis');g('det').style.display='none';
+    _frow=null;_fn=[];_fe=[];_fnm={};
+    _LG.row=null;_LG.state={nodes:{},edges:[],maxLayer:0};
+    _LG.sel=new Set();_LG.marq=null;_LG.groupDrag=false;
     g('welcome').style.display='';g('scripts-status').style.display='none';
     _setActiveProfile(null);activeId=null;
     toast('Profile closed');
@@ -2866,7 +2722,7 @@ function rCode(body,code,row){
   dlb.title='Download as .sql file';
   if(row){dlb.addEventListener('click',()=>downloadDDL(row));}
   else{dlb.style.display='none';}
-  const cbr=div('');cbr.style.cssText='display:flex;gap:6px;align-items:center';
+  const cbr=div('');cbr.style.cssText='display:flex;gap:6px;align-items:center;margin-right:64px';
   cbr.append(cpb,dlb);
   cbt.append(cbl,cbr);
 
@@ -3168,354 +3024,780 @@ function lgClr(type,isSelf){return isSelf?LG_TC.SELF:(LG_TC[type.toUpperCase()]|
 // HTML .lg-node cards rendered onto canvas via DOM→Image for beautiful nodes.
 // Viewport: world coords, pan/zoom with RAF, identical feel to SP flow.
 
-const _LG={
-  NW:210, NH:34,           // node width/height (world px)
-  CG:70,  RG:10,           // column gap, row gap
-  cv:null, ctx:null,       // canvas + context
-  row:null,                // current row
-  nodes:[], edges:[],      // world-space nodes + edges
-  nm:{},                   // id→node map
-  vp:{x:0,y:0,s:1},       // viewport
-  drag:null, dragOff:{x:0,y:0}, dragMoved:false, _evBound:false,
-  pan:{a:false,sx:0,sy:0,ox:0,oy:0},
-  hov:null, raf:false,
-  dir:'LR',                // layout direction LR | TB
-  nodeImgs:{},             // id→ImageBitmap of rendered card
+// ═══════════════════════════════════════════════════════════════════════════════
+// REDSHIFT LENS — DATA LINEAGE ENGINE v2
+// Rebuilt from testengine.html:
+//   • Kahn's algorithm for correct tier assignment (handles diamond deps)
+//   • DFS cycle detection → back-edges drawn as dashed arcs
+//   • Spacing plow guarantees zero node overlap
+//   • Parabolic fan layout for wide levels
+//   • Dual layout cache (LR + TB pre-computed, instant toggle)
+//   • EdgeRouter: face detection + port spreading (cached, not per-frame)
+//   • Two-tier highlighting: hover=immediate, click=pin full chain
+//   • Viewport culling: offscreen nodes skipped
+//   • DPR-aware canvas for crisp retina rendering
+//   • testengine.html node visual style (white card, left accent stripe, type label)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ── Config ────────────────────────────────────────────────────────────────────
+const _LGC = {
+  Colors: {
+    TABLE:'#1d4ed8', VIEW:'#059669', 'MATERIALIZED VIEW':'#7c3aed',
+    PROCEDURE:'#c2410c', FUNCTION:'#9d174d', 'EXTERNAL TABLE':'#0369a1',
+    DEFAULT:'#888', CARD_BG:'#ffffff', HIGHLIGHT:'#f59e0b',
+    TEXT_MAIN:'#1c1c1a', TEXT_MUTED:'#b8b4aa',
+    LINE:'#b8b4aa', CYCLE_LINE:'#c8c0b0',
+    UPSTREAM:'#0ea5e9', DOWNSTREAM:'#10b981',
+  },
+  Labels: {
+    TABLE:'TBL', VIEW:'VW', 'MATERIALIZED VIEW':'MV',
+    PROCEDURE:'SP', FUNCTION:'FN', 'EXTERNAL TABLE':'EXT',
+  },
+  Node: { LR_W:185, LR_H:42, TB_W:155, TB_H:36, RADIUS:5 },
 };
 
-// Coordinate transforms
-function _lgW2S(wx,wy){return{x:wx*_LG.vp.s+_LG.vp.x+_LG.cv.width/2, y:wy*_LG.vp.s+_LG.vp.y+_LG.cv.height/2};}
-function _lgS2W(sx,sy){return{x:(sx-_LG.cv.width/2-_LG.vp.x)/_LG.vp.s, y:(sy-_LG.cv.height/2-_LG.vp.y)/_LG.vp.s};}
-function _lgHit(sx,sy){const{x:wx,y:wy}=_lgS2W(sx,sy);return _LG.nodes.find(n=>wx>=n.x&&wx<=n.x+_LG.NW&&wy>=n.y&&wy<=n.y+_LG.NH)||null;}
+// ── State ─────────────────────────────────────────────────────────────────────
+const _LG = {
+  cv:null, ctx:null, dpr:1,
+  row:null,
+  state:{ nodes:{}, edges:[], maxLayer:0 },
+  vp:{ x:0, y:0, s:1 },
+  dir:'LR',
+  hov:null, pinned:null,
+  drag:null, dragOff:{x:0,y:0}, dragMoved:false,
+  pan:{ a:false, sx:0, sy:0, ox:0, oy:0 },
+  sel: new Set(),          // selected node ids (marquee / shift-click)
+  marq: null,              // {sx,sy,cx,cy,base} — active marquee rectangle
+  groupDrag: false,        // true when dragging a multi-selection as a group
+  groupDragOffsets: [],    // [{id,ox,oy}] initial offsets for group drag
+  raf:false, _evBound:false,
+};
+
+// ── Coordinate helpers ────────────────────────────────────────────────────────
+// Origin is top-left of world space (no centre-offset), matching testengine.html
+function _lgW2S(wx,wy){return{x:wx*_LG.vp.s+_LG.vp.x, y:wy*_LG.vp.s+_LG.vp.y};}
+function _lgS2W(sx,sy){return{x:(sx-_LG.vp.x)/_LG.vp.s, y:(sy-_LG.vp.y)/_LG.vp.s};}
+function _lgHit(sx,sy){
+  const{x:wx,y:wy}=_lgS2W(sx,sy);
+  const ns=Object.values(_LG.state.nodes);
+  for(let i=ns.length-1;i>=0;i--){
+    const n=ns[i];if(wx>=n.x&&wx<=n.x+n.w&&wy>=n.y&&wy<=n.y+n.h)return n;
+  }
+  return null;
+}
 function _lgSched(){if(!_LG.raf){_LG.raf=true;requestAnimationFrame(()=>{_LG.raf=false;_lgDraw();});}}
 
-// Zoom utility
+// ── Zoom ──────────────────────────────────────────────────────────────────────
 function _lgZoom(f,sx,sy){
   if(!_LG.cv)return;
-  sx=sx??_LG.cv.width/2; sy=sy??_LG.cv.height/2;
+  sx=sx??_LG.cv.offsetWidth/2; sy=sy??_LG.cv.offsetHeight/2;
   const{x:wx,y:wy}=_lgS2W(sx,sy);
-  _LG.vp.s=Math.max(0.1,Math.min(4,_LG.vp.s*f));
-  _LG.vp.x=sx-_LG.cv.width/2-wx*_LG.vp.s;
-  _LG.vp.y=sy-_LG.cv.height/2-wy*_LG.vp.s;
+  _LG.vp.s=Math.max(0.07,Math.min(4,_LG.vp.s*f));
+  _LG.vp.x=sx-wx*_LG.vp.s;
+  _LG.vp.y=sy-wy*_LG.vp.s;
   const pct=document.getElementById('lg-zoom-pct');
   if(pct)pct.textContent=Math.round(_LG.vp.s*100)+'%';
   _lgSched();
 }
 
-// Fit all nodes
+// ── Fit ───────────────────────────────────────────────────────────────────────
 function _lgFit(){
-  if(!_LG.nodes.length||!_LG.cv)return;
-  const xs=_LG.nodes.map(n=>n.x), ys=_LG.nodes.map(n=>n.y);
-  const x0=Math.min(...xs),x1=Math.max(...xs)+_LG.NW;
-  const y0=Math.min(...ys),y1=Math.max(...ys)+_LG.NH;
-  const pad=56;
-  const s=Math.min((_LG.cv.width-pad*2)/(x1-x0||1),(_LG.cv.height-pad*2)/(y1-y0||1),1.5);
-  _LG.vp.s=s;
-  _LG.vp.x=-((x0+(x1-x0)/2)*s);
-  _LG.vp.y=-((y0+(y1-y0)/2)*s);
+  const ns=Object.values(_LG.state.nodes);
+  if(!ns.length||!_LG.cv)return;
+  const x0=Math.min(...ns.map(n=>n.x))-30,  y0=Math.min(...ns.map(n=>n.y))-30;
+  const x1=Math.max(...ns.map(n=>n.x+n.w))+30, y1=Math.max(...ns.map(n=>n.y+n.h))+30;
+  const W=_LG.cv.offsetWidth||900, H=_LG.cv.offsetHeight||500;
+  _LG.vp.s=Math.min(W/(x1-x0||1), H/(y1-y0||1), 1.5)*0.94;
+  _LG.vp.x=W/2-((x0+x1)/2)*_LG.vp.s;
+  _LG.vp.y=H/2-((y0+y1)/2)*_LG.vp.s;
   const pct=document.getElementById('lg-zoom-pct');
-  if(pct)pct.textContent=Math.round(s*100)+'%';
+  if(pct)pct.textContent=Math.round(_LG.vp.s*100)+'%';
   _lgSched();
 }
 
-// Layout nodes by level
-function _lgLayout(){
-  if(!_LG.nodes.length)return;
-  const TB=_LG.dir==='TB';
-  const NW=_LG.NW, NH=_LG.NH;
+// ── Data Parser ───────────────────────────────────────────────────────────────
+// Converts /api/lineage response into engine state.
+// API levels: upstream=negative, self=0, downstream=positive
+// Engine needs: all levels >= 0, left-to-right ordering
+function _lgParseApiData(apiData){
+  const nodes={}, edges=[];
+  const NW=_LGC.Node.LR_W, NH=_LGC.Node.LR_H;
 
-  const nm={};_LG.nodes.forEach(n=>{nm[n.id]=n; n._col=n.level;});
-  const childrenOf={}, parentOf={};
-  _LG.nodes.forEach(n=>{childrenOf[n.id]=[];parentOf[n.id]=[];});
-  _LG.edges.forEach(e=>{
-    if(childrenOf[e.from])childrenOf[e.from].push(e.to);
-    if(parentOf[e.to])    parentOf[e.to].push(e.from);
+  // Remap levels: shift all so minimum is 0
+  const minLvl=Math.min(...apiData.nodes.map(n=>n.level));
+  apiData.nodes.forEach(nd=>{
+    nodes[nd.id]={
+      id:nd.id, name:nd.name, schema:nd.schema,
+      type:(nd.type||'TABLE').toUpperCase(),
+      self: nd.role==='self',
+      level: nd.level - minLvl,   // normalised: 0 = leftmost
+      x:0,y:0,w:NW,h:NH,
+      lrX:0,lrY:0,tbX:0,tbY:0,
+    };
   });
-
-  const byLv={};
-  _LG.nodes.forEach(n=>{(byLv[n.level]=byLv[n.level]||[]).push(n);});
-  const lvs=Object.keys(byLv).map(Number).sort((a,b)=>a-b);
-
-  // --- Main-axis: adaptive spacing per level based on neighbour count ---
-  // More nodes in adjacent levels = more space needed for edges
-  const MAIN_BASE = TB ? NH+90 : NW+100;
-  const CROSS_STEP= TB ? NW+18 : NH+10;
-  const minLv=lvs[0];
-
-  // Assign main-axis positions with adaptive gaps
-  const mainPos={};
-  mainPos[lvs[0]]=0;
-  for(let i=1;i<lvs.length;i++){
-    const prev=lvs[i-1],cur=lvs[i];
-    const prevCount=byLv[prev].length, curCount=byLv[cur].length;
-    const maxCount=Math.max(prevCount,curCount);
-    // Wider gap when many nodes need routing space
-    const gap=MAIN_BASE + Math.max(0,(maxCount-4)*8);
-    mainPos[cur]=mainPos[prev]+gap;
-  }
-  // Centre
-  const mainVals=lvs.map(l=>mainPos[l]);
-  const mainMid=(Math.min(...mainVals)+Math.max(...mainVals))/2;
-  lvs.forEach(l=>{mainPos[l]-=mainMid;});
-
-  // Assign main axis
-  lvs.forEach(lv=>{
-    byLv[lv].forEach(n=>{
-      if(TB) n.y=mainPos[lv]; else n.x=mainPos[lv];
-    });
+  apiData.edges.forEach(e=>{
+    edges.push({f:e.from, t:e.to, key:`${e.from}->${e.to}`, isBack:false});
   });
+  return {nodes, edges, maxLayer:0};
+}
 
-  // --- Cross-axis: Sugiyama barycenter, 4 passes ---
-  function getBaryCentre(n, useParents){
-    const neighbors=useParents
-      ? parentOf[n.id].map(id=>nm[id]).filter(Boolean)
-      : childrenOf[n.id].map(id=>nm[id]).filter(Boolean);
-    if(!neighbors.length) return TB?n.x:n.y;
-    return neighbors.reduce((s,nb)=>s+(TB?nb.x+NW/2:nb.y+NH/2),0)/neighbors.length;
-  }
+// ── Layout Engine (from testengine.html) ──────────────────────────────────────
+function _lgApplyLayout(state){
+  const{nodes,edges}=state;
+  if(!Object.keys(nodes).length)return;
 
-  function spreadLevel(lv){
-    const nodes=byLv[lv];
-    const span=(nodes.length-1)*CROSS_STEP;
-    nodes.forEach((n,i)=>{
-      if(TB) n.x=i*CROSS_STEP-span/2;
-      else   n.y=i*CROSS_STEP-span/2;
+  // Step 1: DFS cycle detection → flag back-edges
+  const adj={};
+  Object.keys(nodes).forEach(k=>adj[k]=[]);
+  edges.forEach(e=>{if(nodes[e.f]&&nodes[e.t])adj[e.f].push(e.t);});
+
+  const backEdges=new Set();
+  const visited=new Set(), recStack=new Set();
+  function dfs(u){
+    visited.add(u);recStack.add(u);
+    (adj[u]||[]).forEach(v=>{
+      if(!visited.has(v))dfs(v);
+      else if(recStack.has(v))backEdges.add(`${u}->${v}`);
     });
+    recStack.delete(u);
   }
+  Object.keys(nodes).forEach(u=>{if(!visited.has(u))dfs(u);});
+  edges.forEach(e=>{e.isBack=backEdges.has(e.key);});
 
-  // Initial spread
-  lvs.forEach(spreadLevel);
+  // Step 2: Kahn's algorithm — max-level assignment (handles diamond deps)
+  const inDegree={};
+  Object.keys(nodes).forEach(k=>inDegree[k]=0);
+  edges.forEach(e=>{if(!e.isBack&&nodes[e.t])inDegree[e.t]++;});
 
-  // Barycenter passes (alternating up/down)
-  for(let pass=0;pass<4;pass++){
-    const order=pass%2===0?[...lvs]:[...lvs].reverse();
-    order.forEach(lv=>{
-      byLv[lv].forEach(n=>{
-        n._bary=getBaryCentre(n, pass%2===0);
-      });
-      byLv[lv].sort((a,b)=>a._bary-b._bary);
-      spreadLevel(lv);
-    });
-  }
-
-  // --- Relaxation: 8 passes pulling each node toward connected neighbours ---
-  for(let pass=0;pass<8;pass++){
-    const order=pass%2===0?[...lvs]:[...lvs].reverse();
-    order.forEach(lv=>{
-      const nodes=byLv[lv], N=nodes.length;
-      // Pull factor: weaker for large columns to prevent oscillation
-      const pull=N===1?0.6:N<=3?0.5:N<=6?0.3:N<=12?0.15:0.07;
-      nodes.forEach(n=>{
-        const allNeighbors=[
-          ...childrenOf[n.id].map(id=>nm[id]).filter(Boolean),
-          ...parentOf[n.id].map(id=>nm[id]).filter(Boolean)
-        ].filter(nb=>nb._col!==n._col);
-        if(!allNeighbors.length)return;
-        const tgt=allNeighbors.reduce((s,nb)=>s+(TB?nb.x+NW/2:nb.y+NH/2),0)/allNeighbors.length;
-        if(TB) n.x=n.x*(1-pull)+tgt*pull-NW/2;
-        else   n.y=n.y*(1-pull)+tgt*pull-NH/2;
-      });
-      // Fix overlaps
-      nodes.sort((a,b)=>TB?a.x-b.x:a.y-b.y);
-      for(let i=1;i<N;i++){
-        const gap=TB?nodes[i].x-(nodes[i-1].x+NW):nodes[i].y-(nodes[i-1].y+NH);
-        if(gap<8){
-          if(TB) nodes[i].x=nodes[i-1].x+NW+8;
-          else   nodes[i].y=nodes[i-1].y+NH+8;
-        }
+  const levels={};
+  Object.keys(nodes).forEach(k=>levels[k]=nodes[k].level||0);
+  let queue=Object.keys(nodes).filter(k=>inDegree[k]===0);
+  while(queue.length){
+    const u=queue.shift();
+    (adj[u]||[]).forEach(v=>{
+      if(!backEdges.has(`${u}->${v}`)){
+        levels[v]=Math.max(levels[v], levels[u]+1);
+        inDegree[v]--;
+        if(inDegree[v]===0)queue.push(v);
       }
     });
   }
 
-  // --- Centre each level around the root's cross-axis position ---
-  const rootNode=_LG.nodes.find(n=>n.isSelf);
-  if(rootNode){
-    const rootCross=TB?rootNode.x+NW/2:rootNode.y+NH/2;
-    // Gently push all nodes toward root's cross position by level distance
-    // This prevents nodes far from root drifting sideways
-    _LG.nodes.forEach(n=>{
-      if(n.isSelf)return;
-      const dist=Math.abs(n.level);
-      const pull=Math.max(0.02, 0.12-dist*0.015);
-      const cur=TB?n.x+NW/2:n.y+NH/2;
-      const newCross=cur*(1-pull)+rootCross*pull;
-      if(TB) n.x=newCross-NW/2; else n.y=newCross-NH/2;
-    });
+  state.maxLayer=0;
+  Object.keys(nodes).forEach(k=>{
+    nodes[k].level=levels[k];
+    state.maxLayer=Math.max(state.maxLayer, levels[k]);
+  });
+
+  // Build layers array
+  const layers=Array.from({length:state.maxLayer+1},()=>[]);
+  Object.values(nodes).forEach(n=>layers[n.level].push(n.id));
+
+  // Step 3: Barycenter crossing reduction — 6 alternating sweeps
+  function getAvg(nodeId, adjLayerIdx, isDown){
+    const related=edges
+      .filter(e=>!e.isBack&&(isDown?e.t===nodeId:e.f===nodeId))
+      .map(e=>isDown?e.f:e.t);
+    if(!related.length)return layers[adjLayerIdx]?.indexOf(nodeId)??0;
+    return related.reduce((acc,r)=>acc+(layers[adjLayerIdx]?.indexOf(r)??0),0)/related.length;
+  }
+  for(let sw=0;sw<6;sw++){
+    for(let i=1;i<=state.maxLayer;i++)
+      layers[i].sort((a,b)=>getAvg(a,i-1,true)-getAvg(b,i-1,true));
+    for(let i=state.maxLayer-1;i>=0;i--)
+      layers[i].sort((a,b)=>getAvg(a,i+1,false)-getAvg(b,i+1,false));
   }
 
-  // Final: centre whole diagram at origin
-  const allX=_LG.nodes.map(n=>n.x), allY=_LG.nodes.map(n=>n.y);
-  const cx=(Math.min(...allX)+Math.max(...allX)+NW)/2;
-  const cy=(Math.min(...allY)+Math.max(...allY)+NH)/2;
-  _LG.nodes.forEach(n=>{n.x-=cx; n.y-=cy;});
+  // Step 4: Spacing constants
+  const LR_GAP_CROSS=_LGC.Node.LR_H+25, LR_STAGGER=30, LR_MAX_ARC=120, LR_GAP_FLOW=420;
+  const TB_GAP_CROSS=_LGC.Node.TB_W+25, TB_STAGGER=35, TB_MAX_ARC=150, TB_GAP_FLOW=320;
+  state.layoutProps={LR_GAP_X:LR_GAP_FLOW, TB_GAP_Y:TB_GAP_FLOW};
+
+  // Step 5: Assign coordinates for both LR and TB simultaneously
+  _lgAssignCoords(layers,nodes,edges,'LR',LR_GAP_CROSS,LR_GAP_FLOW,LR_STAGGER,LR_MAX_ARC);
+  _lgAssignCoords(layers,nodes,edges,'TB',TB_GAP_CROSS,TB_GAP_FLOW,TB_STAGGER,TB_MAX_ARC);
+
+  // Step 6: Normalise — shift so minimum is at +50
+  const vals=(dir,axis)=>Object.values(nodes).map(n=>dir==='LR'?(axis==='x'?n.lrX:n.lrY):(axis==='x'?n.tbX:n.tbY));
+  const slrx=Math.min(...vals('LR','x')); const slry=Math.min(...vals('LR','y'));
+  const stbx=Math.min(...vals('TB','x')); const stby=Math.min(...vals('TB','y'));
+  const dLrX=slrx<50?50-slrx:0, dLrY=slry<50?50-slry:0;
+  const dTbX=stbx<50?50-stbx:0, dTbY=stby<50?50-stby:0;
+  Object.values(nodes).forEach(n=>{
+    n.lrX+=dLrX; n.lrY+=dLrY; n.tbX+=dTbX; n.tbY+=dTbY;
+  });
 }
 
-// Draw
-function _lgDraw(){
-  if(!_LG.cv||!_LG.ctx)return;
-  const W=_LG.cv.width,H=_LG.cv.height,ctx=_LG.ctx;
+function _lgAssignCoords(layers,nodes,edges,dir,GAP_CROSS,GAP_FLOW,STAGGER,MAX_ARC){
+  const isLR=dir==='LR';
+  layers.forEach((layer,lvlIndex)=>{
+    let placed=layer.map(nodeId=>{
+      const parents=edges
+        .filter(e=>!e.isBack&&e.t===nodeId)
+        .map(e=>isLR?(nodes[e.f]?.lrY||0):(nodes[e.f]?.tbX||0));
+      return{id:nodeId, val:parents.length?parents.reduce((a,b)=>a+b,0)/parents.length:0};
+    });
+    placed.sort((a,b)=>a.val-b.val);
 
-  // BG + dot grid (white, same as SP flow)
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
-  const sp=Math.max(14,20*_LG.vp.s);
-  const ox=((_LG.vp.x+W/2)%sp+sp)%sp,oy=((_LG.vp.y+H/2)%sp+sp)%sp;
-  ctx.fillStyle='rgba(0,0,0,.055)';
-  for(let x=ox-sp;x<W+sp;x+=sp)for(let y=oy-sp;y<H+sp;y+=sp)ctx.fillRect(x,y,1.2,1.2);
-
-  // Edges — direction-aware routing
-  // In TB mode: exit bottom, enter top (clean vertical flow)
-  // Edges — direction-locked with distributed port positions.
-  // Multiple edges on same node get spread across the edge, not stacked at centre.
-  const TB=_LG.dir==='TB';
-
-  // Pre-compute port indices: for each node+side, how many connections and what index is each
-  const exitIdx={},enterIdx={};   // edgeKey → {i, total}
-  const exitCount={},enterCount={};
-  _LG.edges.forEach(e=>{
-    const k1=e.from+(TB?'_bot':'_right'), k2=e.to+(TB?'_top':'_left');
-    exitCount[k1]=(exitCount[k1]||0)+1;
-    enterCount[k2]=(enterCount[k2]||0)+1;
-  });
-  const exitCur={},enterCur={};
-  _LG.edges.forEach(e=>{
-    const k1=e.from+(TB?'_bot':'_right'), k2=e.to+(TB?'_top':'_left');
-    exitCur[k1]=exitCur[k1]||0;
-    enterCur[k2]=enterCur[k2]||0;
-    exitIdx[e.from+'->'+e.to]={i:exitCur[k1]++,  total:exitCount[k1]};
-    enterIdx[e.from+'->'+e.to]={i:enterCur[k2]++, total:enterCount[k2]};
-  });
-
-  // Get distributed port position along an edge
-  // t: index, n: total, min/max: range on the edge
-  function port(t, total, minP, maxP){
-    if(total===1)return (minP+maxP)/2;
-    const pad=(maxP-minP)*0.15; // 15% padding from corners
-    const usable=maxP-minP-pad*2;
-    return minP+pad + t*(usable/(total-1));
-  }
-
-  _LG.edges.forEach(e=>{
-    const fn=_LG.nm[e.from],tn=_LG.nm[e.to];if(!fn||!tn)return;
-    const isHov=_LG.hov&&(_LG.hov.id===e.from||_LG.hov.id===e.to);
-    const ekey=e.from+'->'+e.to;
-    const ei=exitIdx[ekey], en2=enterIdx[ekey];
-
-    let fx,fy,tx2,ty2,cpx1,cpy1,cpx2,cpy2;
-    if(TB){
-      // Bottom edge of source (spread horizontally), top edge of target (spread horizontally)
-      fx = port(ei.i,  ei.total,  fn.x, fn.x+_LG.NW);
-      fy = fn.y+_LG.NH;
-      tx2= port(en2.i, en2.total, tn.x, tn.x+_LG.NW);
-      ty2= tn.y;
-      const bend=Math.max(Math.abs(ty2-fy)*0.45, 22);
-      cpx1=fx; cpy1=fy+bend; cpx2=tx2; cpy2=ty2-bend;
-    } else {
-      // Right edge of source (spread vertically), left edge of target (spread vertically)
-      fx = fn.x+_LG.NW;
-      fy = port(ei.i,  ei.total,  fn.y, fn.y+_LG.NH);
-      tx2= tn.x;
-      ty2= port(en2.i, en2.total, tn.y, tn.y+_LG.NH);
-      const bend=Math.max(Math.abs(tx2-fx)*0.45, 22);
-      cpx1=fx+bend; cpy1=fy; cpx2=tx2-bend; cpy2=ty2;
+    // Spacing plow — guarantee no overlap
+    for(let i=1;i<placed.length;i++){
+      if(placed[i].val<placed[i-1].val+GAP_CROSS)
+        placed[i].val=placed[i-1].val+GAP_CROSS;
     }
 
-    const sp1=_lgW2S(fx,fy),sp2=_lgW2S(tx2,ty2);
-    const sc1=_lgW2S(cpx1,cpy1),sc2=_lgW2S(cpx2,cpy2);
-    ctx.beginPath();ctx.moveTo(sp1.x,sp1.y);
-    ctx.bezierCurveTo(sc1.x,sc1.y,sc2.x,sc2.y,sp2.x,sp2.y);
-    ctx.strokeStyle=isHov?'#f5ce00':'rgba(185,183,175,0.85)';
-    ctx.lineWidth=isHov?2.5:1.5;ctx.stroke();
+    const currentAvg=placed.reduce((s,p)=>s+p.val,0)/placed.length;
+    const targetAvg=layer.reduce((s,nodeId)=>{
+      const parents=edges.filter(e=>!e.isBack&&e.t===nodeId).map(e=>isLR?(nodes[e.f]?.lrY||0):(nodes[e.f]?.tbX||0));
+      return s+(parents.length?parents.reduce((a,b)=>a+b,0)/parents.length:0);
+    },0)/(layer.length||1);
 
-    // Arrowhead
-    const ang=Math.atan2(sp2.y-sc2.y,sp2.x-sc2.x);
-    const aw=6*Math.min(_LG.vp.s,1.5);
-    ctx.save();ctx.translate(sp2.x,sp2.y);ctx.rotate(ang);
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-aw*1.5,-aw*0.55);ctx.lineTo(-aw*1.5,aw*0.55);
-    ctx.closePath();ctx.fillStyle=isHov?'#f5ce00':'rgba(165,163,155,.9)';ctx.fill();
-    ctx.restore();
-  });
-  // Nodes — draw using TYPE_BADGE_STYLE colours matching .lg-node cards
-  _LG.nodes.forEach(n=>{
-    const{x:sx,y:sy}=_lgW2S(n.x,n.y);
-    const w=_LG.NW*_LG.vp.s,h=_LG.NH*_LG.vp.s;
-    if(sx+w<0||sx>W||sy+h<0||sy>H)return;
-    const isHov=_LG.hov&&_LG.hov.id===n.id;
-    const ot=n.type.toUpperCase();
-    const S=TYPE_BADGE_STYLE[ot]||{bg:'#f3f4f6',color:'#374151'};
-    const isSelf=n.isSelf;
-    const r=5*_LG.vp.s;
-    ctx.save();
-    if(isHov){ctx.shadowBlur=8;ctx.shadowColor='rgba(0,0,0,.12)';}
-    // Card bg — white like .lg-node
-    ctx.beginPath();ctx.roundRect(sx,sy,w,h,r);
-    ctx.fillStyle='#fff';ctx.fill();
-    ctx.strokeStyle=isSelf?'#f5ce00':S.color+'66';
-    ctx.lineWidth=(isSelf?2:1)*_LG.vp.s;ctx.stroke();
-    ctx.shadowBlur=0;
-    // Left stripe (type colour)
-    ctx.beginPath();ctx.roundRect(sx,sy,4*_LG.vp.s,h,[r,0,0,r]);
-    ctx.fillStyle=S.color;ctx.fill();
-    // Type badge (top area)
-    const fs1=Math.max(6,8*_LG.vp.s);
-    ctx.font=`600 ${fs1}px Inter,sans-serif`;
-    ctx.fillStyle=S.color;ctx.textBaseline='top';ctx.textAlign='left';
-    const tag=ot==='MATERIALIZED VIEW'?'MV':ot==='PROCEDURE'?'PROC':ot==='FUNCTION'?'FN':ot;
-    ctx.fillText(tag,sx+7*_LG.vp.s,sy+3*_LG.vp.s);
-    // Schema (right-aligned, small)
-    const fs2=Math.max(5,8*_LG.vp.s);
-    ctx.font=`400 ${fs2}px 'Fira Code',monospace`;
-    ctx.fillStyle='#bbb';ctx.textAlign='right';ctx.textBaseline='middle';
-    let sc=n.schema||'';while(sc.length>2&&ctx.measureText(sc).width>w*0.3)sc=sc.slice(0,-1);
-    ctx.fillText(sc,sx+w-5*_LG.vp.s,sy+h*0.65);
-    // Object name
-    const fs3=Math.max(7,10*_LG.vp.s);
-    ctx.font=`${isSelf?700:500} ${fs3}px 'Fira Code',monospace`;
-    ctx.fillStyle=isSelf?'#7a6600':'#222';ctx.textAlign='left';ctx.textBaseline='middle';
-    const maxW=w*0.60;let nm=n.name;
-    while(nm.length>4&&ctx.measureText(nm).width>maxW)nm=nm.slice(0,-1);
-    if(nm!==n.name)nm+='\u2026';
-    ctx.fillText(nm,sx+7*_LG.vp.s,sy+h*0.65);
-    ctx.restore();
+    // Parabolic arc / fan for wide levels
+    const maxPairIdx=Math.floor((placed.length-1)/2);
+    const centerPair=maxPairIdx/2;
+    const maxDist=Math.max(1,maxPairIdx/2);
+    const isTail=placed.length<=3;
+    const dynArc=isTail?0:Math.min(MAX_ARC,placed.length*8);
+
+    placed.forEach((p,i)=>{
+      const n=nodes[p.id];
+      const crossVal=p.val+(targetAvg-currentAvg);
+      if(isLR)n.lrY=crossVal; else n.tbX=crossVal;
+
+      const isStaggered=!isTail&&(i%2!==0);
+      const staggerAmt=isStaggered?STAGGER:0;
+      const pairIdx=Math.floor(i/2);
+      const dist=Math.abs(pairIdx-centerPair);
+      const t=dist/maxDist;
+      const arcAmt=Math.pow(t,2.0)*dynArc;
+      const flowVal=(lvlIndex*GAP_FLOW)+staggerAmt-arcAmt;
+      if(isLR)n.lrX=flowVal; else n.tbY=flowVal;
+    });
   });
 }
 
-// Bind events — mirrors SP flow exactly
+// ── EdgeRouter (from testengine.html) ─────────────────────────────────────────
+function _lgRouteEdges(state,dir){
+  const{nodes,edges}=state;
+  const isLR=dir==='LR';
+
+  // Assign exit/entry faces per edge
+  edges.forEach(e=>{
+    const src=nodes[e.f], tgt=nodes[e.t];
+    if(!src||!tgt)return;
+    if(e.isBack){
+      e._exit={x:src.x+src.w*0.38, y:src.y};
+      e._enter={x:tgt.x+tgt.w*0.38, y:tgt.y};
+      e._exitFace='top'; e._enterFace='top'; return;
+    }
+    const tcx=tgt.x+tgt.w/2, tcy=tgt.y+tgt.h/2;
+    const scx=src.x+src.w/2, scy=src.y+src.h/2;
+    e._exitFace=_lgGetFace(src,tcx,tcy,isLR,tgt);
+    e._enterFace=_lgGetFace(tgt,scx,scy,isLR,src);
+    e._exitSort=(e._exitFace==='right'||e._exitFace==='left')?tcy:tcx;
+    e._enterSort=(e._enterFace==='right'||e._enterFace==='left')?scy:scx;
+  });
+
+  // Group edges by node+face and spread ports
+  const eG={}, nG={};
+  edges.forEach(e=>{
+    if(!nodes[e.f]||!nodes[e.t]||e.isBack)return;
+    (eG[`${e.f}|${e._exitFace}`]=eG[`${e.f}|${e._exitFace}`]||[]).push(e);
+    (nG[`${e.t}|${e._enterFace}`]=nG[`${e.t}|${e._enterFace}`]||[]).push(e);
+  });
+  Object.keys(eG).forEach(k=>_lgSpreadPorts(eG[k],k,true,nodes));
+  Object.keys(nG).forEach(k=>_lgSpreadPorts(nG[k],k,false,nodes));
+}
+
+function _lgGetFace(node,px,py,isLR,other){
+  const dx=px-(node.x+node.w/2), dy=py-(node.y+node.h/2);
+  if(Math.abs(dx)<0.01&&Math.abs(dy)<0.01)return isLR?'right':'bottom';
+  if(other){
+    if(isLR){
+      if(other.x-(node.x+node.w)>-node.w*0.4)return 'right';
+      if(node.x-(other.x+other.w)>-node.w*0.4)return 'left';
+    } else {
+      if(other.y-(node.y+node.h)>-node.h*0.4)return 'bottom';
+      if(node.y-(other.y+other.h)>-node.h*0.4)return 'top';
+    }
+  }
+  const hw=node.w/2, hh=node.h/2;
+  const tx=Math.abs(dx)>0.01?(isLR?hw:hw*0.35)/Math.abs(dx):Infinity;
+  const ty=Math.abs(dy)>0.01?(isLR?hh*0.35:hh)/Math.abs(dy):Infinity;
+  return(tx<ty)?(dx>0?'right':'left'):(dy>0?'bottom':'top');
+}
+
+function _lgSpreadPorts(grp,key,isExit,nodes){
+  const[nodeId,face]=key.split('|');
+  const node=nodes[nodeId]; if(!node)return;
+  grp.sort((a,b)=>isExit?a._exitSort-b._exitSort:a._enterSort-b._enterSort);
+  const n=grp.length;
+  grp.forEach((e,i)=>{
+    const t=n===1?0.5:i/(n-1);
+    const m=0.12, tt=m+t*(1-2*m);
+    let pt={x:node.x, y:node.y};
+    if(face==='right'){pt.x+=node.w; pt.y+=node.h*tt;}
+    else if(face==='left'){pt.y+=node.h*tt;}
+    else if(face==='top'){pt.x+=node.w*tt;}
+    else if(face==='bottom'){pt.x+=node.w*tt; pt.y+=node.h;}
+    if(isExit)e._exit=pt; else e._enter=pt;
+  });
+}
+
+// ── BFS lineage chain builder (for hover/pin highlighting) ────────────────────
+function _lgBuildChain(activeNode,edges){
+  const up=new Set(), down=new Set();
+  const immUp=new Set(), immDown=new Set();
+  let q=[activeNode.id];
+  while(q.length){const id=q.shift();edges.forEach(e=>{if(e.f===id&&!down.has(e.t)){down.add(e.t);q.push(e.t);if(id===activeNode.id)immDown.add(e.t);}});}
+  q=[activeNode.id];
+  while(q.length){const id=q.shift();edges.forEach(e=>{if(e.t===id&&!up.has(e.f)){up.add(e.f);q.push(e.f);if(id===activeNode.id)immUp.add(e.f);}});}
+  return{up,down,immUp,immDown};
+}
+
+// ── Direction switch ──────────────────────────────────────────────────────────
+function _lgSetDir(newDir){
+  if(_LG.dir===newDir)return;
+  // Save current user-dragged positions into the correct cache slot
+  Object.values(_LG.state.nodes).forEach(n=>{
+    if(_LG.dir==='LR'){n.lrX=n.x;n.lrY=n.y;}else{n.tbX=n.x;n.tbY=n.y;}
+  });
+  _LG.dir=newDir;
+  // Load cached positions for the new direction and resize nodes
+  Object.values(_LG.state.nodes).forEach(n=>{
+    if(newDir==='LR'){n.x=n.lrX;n.y=n.lrY;n.w=_LGC.Node.LR_W;n.h=_LGC.Node.LR_H;}
+    else{n.x=n.tbX;n.y=n.tbY;n.w=_LGC.Node.TB_W;n.h=_LGC.Node.TB_H;}
+  });
+  const lbl=document.getElementById('lg-dir-label');
+  if(lbl)lbl.textContent=newDir;
+  const ico=document.getElementById('lg-dir-icon');
+  if(ico)ico.innerHTML=newDir==='TB'
+    ?'<line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 5 19 12"/>'
+    :'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17"/><polyline points="17 7 17 17"/>';
+  _lgRouteEdges(_LG.state,newDir);
+  _lgFit();
+}
+
+// ── Renderer ──────────────────────────────────────────────────────────────────
+function _lgDraw(){
+  if(!_LG.cv||!_LG.ctx)return;
+  const ctx=_LG.ctx;
+  const cw=_LG.cv.offsetWidth, ch=_LG.cv.offsetHeight;
+  const dpr=_LG.dpr;
+
+  // Clear
+  ctx.clearRect(0,0,cw*dpr,ch*dpr);
+
+  // Background + dot grid
+  ctx.fillStyle='#f5f4f1';ctx.fillRect(0,0,cw*dpr,ch*dpr);
+  const sp=Math.max(10,16*_LG.vp.s);
+  const ox=((_LG.vp.x%sp)+sp)%sp, oy=((_LG.vp.y%sp)+sp)%sp;
+  ctx.fillStyle='rgba(0,0,0,.038)';
+  for(let x=ox-sp;x<cw*dpr;x+=sp)for(let y=oy-sp;y<ch*dpr;y+=sp)ctx.fillRect(x,y,1,1);
+
+  const{nodes,edges}=_LG.state;
+  const activeNode=_LG.pinned||_LG.hov;
+  const isPinned=!!_LG.pinned;
+  const chain=activeNode?_lgBuildChain(activeNode,edges):null;
+
+  // ── Draw edges ──────────────────────────────────────────────────────────────
+  edges.forEach(e=>{
+    const src=nodes[e.f], tgt=nodes[e.t]; if(!src||!tgt)return;
+
+    // Determine highlight state
+    let hlColor=_LGC.Colors.LINE, hlWidth=Math.max(0.8,1.1*Math.min(_LG.vp.s,1));
+    let alpha=0.72, isDim=false;
+
+    if(chain){
+      const isImmDown=e.f===activeNode.id;
+      const isImmUp=e.t===activeNode.id;
+      const isDown=chain.down.has(e.t)&&(chain.down.has(e.f)||e.f===activeNode.id);
+      const isUp=chain.up.has(e.f)&&(chain.up.has(e.t)||e.t===activeNode.id);
+      if(isPinned){
+        if(isDown){hlColor=_LGC.Colors.DOWNSTREAM;hlWidth=2.5;}
+        else if(isUp){hlColor=_LGC.Colors.UPSTREAM;hlWidth=2.5;}
+        else{isDim=true;}
+      } else {
+        if(isImmDown){hlColor=_LGC.Colors.DOWNSTREAM;hlWidth=2.5;}
+        else if(isImmUp){hlColor=_LGC.Colors.UPSTREAM;hlWidth=2.5;}
+        else{isDim=true;}
+      }
+    }
+
+    ctx.save();
+    ctx.globalAlpha=isDim?0.18:alpha;
+
+    if(e.isBack){
+      // Dashed arc looping backwards
+      const fp=_lgW2S(src.x+src.w*0.35, src.y);
+      const tp=_lgW2S(tgt.x+tgt.w*0.35, tgt.y);
+      const arcY=Math.min(fp.y,tp.y)-Math.max(30,Math.hypot(tp.x-fp.x,tp.y-fp.y)*0.25);
+      ctx.setLineDash([5,4]);
+      ctx.strokeStyle=isDim?_LGC.Colors.CYCLE_LINE:hlColor;
+      ctx.lineWidth=isDim?1:hlWidth;
+      ctx.beginPath();ctx.moveTo(fp.x,fp.y);
+      ctx.bezierCurveTo(fp.x,arcY,tp.x,arcY,tp.x,tp.y);
+      ctx.stroke();
+    } else {
+      const fp=e._exit||{x:src.x+src.w,y:src.y+src.h/2};
+      const tp=e._enter||{x:tgt.x,y:tgt.y+tgt.h/2};
+      const sfp=_lgW2S(fp.x,fp.y), stp=_lgW2S(tp.x,tp.y);
+      const flowDist=_LG.dir==='LR'?Math.abs(stp.x-sfp.x):Math.abs(stp.y-sfp.y);
+      const sbend=Math.min(Math.max(Math.hypot(stp.x-sfp.x,stp.y-sfp.y)*0.15,12),Math.max(flowDist*0.55,15));
+      const wbend=sbend/_LG.vp.s;
+
+      // Face tangent vectors for smooth bezier control points
+      const faceT={right:{x:1,y:0},left:{x:-1,y:0},bottom:{x:0,y:1},top:{x:0,y:-1}};
+      const ft=faceT[e._exitFace||'right']||{x:1,y:0};
+      const tt=faceT[e._enterFace||'left']||{x:-1,y:0};
+      const sc1=_lgW2S(fp.x+ft.x*wbend, fp.y+ft.y*wbend);
+      const sc2=_lgW2S(tp.x+tt.x*wbend, tp.y+tt.y*wbend);
+
+      ctx.strokeStyle=hlColor;
+      ctx.lineWidth=hlWidth;
+      // Arrowhead
+      const ang=Math.hypot(stp.x-sc2.x,stp.y-sc2.y)<0.5
+        ?Math.atan2(stp.y-sfp.y,stp.x-sfp.x)
+        :Math.atan2(stp.y-sc2.y,stp.x-sc2.x);
+      const aw=isDim?5:Math.max(5,5.5*Math.min(_LG.vp.s,1.3));
+      const sx2=stp.x-Math.cos(ang)*aw*1.5, sy2=stp.y-Math.sin(ang)*aw*1.5;
+      ctx.beginPath();ctx.moveTo(sfp.x,sfp.y);
+      ctx.bezierCurveTo(sc1.x,sc1.y,sc2.x,sc2.y,sx2,sy2);
+      ctx.stroke();
+      if(_LG.vp.s>0.08){
+        ctx.fillStyle=hlColor;
+        ctx.translate(stp.x,stp.y);ctx.rotate(ang);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-aw*1.9,-aw*0.62);ctx.lineTo(-aw*1.9,aw*0.62);ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+
+  // ── Draw nodes ───────────────────────────────────────────────────────────────
+  Object.values(nodes).forEach(n=>{
+    const s=_lgW2S(n.x,n.y);
+    const sw=n.w*_LG.vp.s, sh=n.h*_LG.vp.s;
+    // Viewport culling
+    if(s.x+sw<0||s.x>cw*dpr||s.y+sh<0||s.y>ch*dpr)return;
+
+    const isH=_LG.hov===n, isP=_LG.pinned===n;
+    const typeColor=_LGC.Colors[n.type]||_LGC.Colors.DEFAULT;
+    let glowColor=typeColor, inChain=true;
+
+    if(chain){
+      if(n.id===activeNode.id){glowColor=_LGC.Colors.HIGHLIGHT;}
+      else if(isPinned){
+        if(chain.down.has(n.id))glowColor=_LGC.Colors.DOWNSTREAM;
+        else if(chain.up.has(n.id))glowColor=_LGC.Colors.UPSTREAM;
+        else inChain=false;
+      } else {
+        if(chain.immDown.has(n.id))glowColor=_LGC.Colors.DOWNSTREAM;
+        else if(chain.immUp.has(n.id))glowColor=_LGC.Colors.UPSTREAM;
+        else inChain=false;
+      }
+    }
+
+    const r=_LGC.Node.RADIUS*_LG.vp.s;
+    ctx.save();
+    ctx.globalAlpha=inChain?1:0.3;
+
+    // Drop shadow for active nodes
+    if(isH||isP){ctx.shadowBlur=18;ctx.shadowColor=glowColor+'66';}
+
+    // Card background
+    ctx.fillStyle=_LGC.Colors.CARD_BG;
+    _lgRR(ctx,s.x,s.y,sw,sh,r);ctx.fill();
+
+    // Card border
+    ctx.strokeStyle=n.self?_LGC.Colors.HIGHLIGHT:(isH||isP?glowColor:typeColor+'66');
+    ctx.lineWidth=(n.self||isP?2.5:isH?2:0.8)*Math.min(_LG.vp.s,1);
+    _lgRR(ctx,s.x,s.y,sw,sh,r);ctx.stroke();
+    ctx.shadowBlur=0;
+
+    // Left accent stripe (type colour)
+    const st=5*_LG.vp.s;
+    ctx.fillStyle=n.self?_LGC.Colors.HIGHLIGHT:typeColor;
+    ctx.beginPath();
+    ctx.moveTo(s.x,s.y+r);ctx.quadraticCurveTo(s.x,s.y,s.x+r,s.y);
+    ctx.lineTo(s.x+st,s.y);ctx.lineTo(s.x+st,s.y+sh);
+    ctx.lineTo(s.x+r,s.y+sh);ctx.quadraticCurveTo(s.x,s.y+sh,s.x,s.y+sh-r);
+    ctx.closePath();ctx.fill();
+
+    // Typography — only when zoomed in enough
+    if(_LG.vp.s>0.25){
+      // Type label (top-right)
+      const fs1=Math.max(7,8.5*_LG.vp.s);
+      ctx.font=`700 ${fs1}px 'Segoe UI',sans-serif`;
+      ctx.fillStyle=typeColor+'cc';ctx.textAlign='right';ctx.textBaseline='top';
+      ctx.fillText(_LGC.Labels[n.type]||n.type.slice(0,3),s.x+sw-5*_LG.vp.s,s.y+4*_LG.vp.s);
+
+      // Schema (top-left, small) — only when zoomed enough
+      if(_LG.vp.s>0.45&&n.schema){
+        const fs2=Math.max(6,8*_LG.vp.s);
+        ctx.font=`400 ${fs2}px monospace`;
+        ctx.fillStyle=_LGC.Colors.TEXT_MUTED;ctx.textAlign='left';
+        ctx.fillText(n.schema,s.x+9*_LG.vp.s,s.y+4*_LG.vp.s);
+      }
+
+      // Object name (centred vertically)
+      const fs3=Math.max(8,11*_LG.vp.s);
+      ctx.font=`${n.self?700:500} ${fs3}px monospace`;
+      ctx.fillStyle=isH?typeColor:(n.self?'#92400e':_LGC.Colors.TEXT_MAIN);
+      ctx.textAlign='left';ctx.textBaseline='middle';
+      let lbl=n.name;
+      const maxW=sw*0.85-14*_LG.vp.s;
+      while(lbl.length>4&&ctx.measureText(lbl).width>maxW)lbl=lbl.slice(0,-1);
+      ctx.fillText(lbl+(lbl!==n.name?'\u2026':''),s.x+10*_LG.vp.s,s.y+sh*0.65);
+    }
+
+    // Selection ring — drawn on top of everything else
+    if(_LG.sel.has(n.id)){
+      ctx.save();
+      ctx.strokeStyle='#3b82f6';
+      ctx.lineWidth=2.5*Math.min(_LG.vp.s,1);
+      ctx.shadowBlur=10; ctx.shadowColor='rgba(59,130,246,0.4)';
+      _lgRR(ctx,s.x-2,s.y-2,sw+4,sh+4,r+2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  });
+
+  // ── Marquee rectangle overlay ─────────────────────────────────────────────
+  if(_LG.marq){
+    const mx=Math.min(_LG.marq.sx,_LG.marq.cx)*_LG.vp.s+_LG.vp.x;
+    const my=Math.min(_LG.marq.sy,_LG.marq.cy)*_LG.vp.s+_LG.vp.y;
+    const mw=Math.abs(_LG.marq.cx-_LG.marq.sx)*_LG.vp.s;
+    const mh=Math.abs(_LG.marq.cy-_LG.marq.sy)*_LG.vp.s;
+    ctx.save();
+    ctx.fillStyle='rgba(59,130,246,0.08)';
+    ctx.fillRect(mx,my,mw,mh);
+    ctx.strokeStyle='rgba(59,130,246,0.75)';
+    ctx.lineWidth=1.5;
+    ctx.setLineDash([5,4]);
+    ctx.strokeRect(mx,my,mw,mh);
+    ctx.restore();
+  }
+}
+
+function _lgRR(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+// ── Canvas init (DPR-aware) ───────────────────────────────────────────────────
+function _lgInitCanvas(wrap){
+  wrap.innerHTML='';
+  wrap.style.cssText='flex:1;overflow:hidden;padding:0;position:relative;background:#f5f4f1';
+  const cv=document.createElement('canvas');
+  cv.style.cssText='display:block;width:100%;height:100%';
+  wrap.appendChild(cv);
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  _LG.dpr=dpr;
+  const W=wrap.clientWidth||900, H=wrap.clientHeight||500;
+  cv.width=W*dpr; cv.height=H*dpr;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  _LG.cv=cv;
+  _LG.ctx=cv.getContext('2d');
+  _LG.ctx.scale(dpr,dpr);
+  return cv;
+}
+
+// ── Event binding ─────────────────────────────────────────────────────────────
 function _lgBind(cv){
+  let isDrag=false;
+  cv.oncontextmenu=e=>e.preventDefault();
+
   cv.onmousemove=e=>{
-    const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
-    if(_LG.drag){const{x:wx,y:wy}=_lgS2W(sx,sy);_LG.drag.x=wx-_LG.dragOff.x;_LG.drag.y=wy-_LG.dragOff.y;_LG.dragMoved=true;_lgSched();return;}
-    if(_LG.pan.a){_LG.vp.x=_LG.pan.ox+(e.clientX-_LG.pan.sx);_LG.vp.y=_LG.pan.oy+(e.clientY-_LG.pan.sy);_lgSched();return;}
-    const prev=_LG.hov;_LG.hov=_lgHit(sx,sy);
+    const r=cv.getBoundingClientRect(), sx=e.clientX-r.left, sy=e.clientY-r.top;
+
+    // 1. Group drag — move all selected nodes together
+    if(_LG.groupDrag){
+      const{x:wx,y:wy}=_lgS2W(sx,sy);
+      _LG.groupDragOffsets.forEach(o=>{
+        const n=_LG.state.nodes[o.id]; if(!n)return;
+        n.x=wx+o.ox; n.y=wy+o.oy;
+        if(_LG.dir==='LR'){n.lrX=n.x;n.lrY=n.y;}
+        else{n.tbX=n.x;n.tbY=n.y;}
+      });
+      _lgRouteEdges(_LG.state,_LG.dir);
+      isDrag=true; _lgSched(); return;
+    }
+
+    // 2. Single node drag
+    if(_LG.drag){
+      const{x:wx,y:wy}=_lgS2W(sx,sy);
+      _LG.drag.x=wx-_LG.dragOff.x; _LG.drag.y=wy-_LG.dragOff.y;
+      if(_LG.dir==='LR'){_LG.drag.lrX=_LG.drag.x;_LG.drag.lrY=_LG.drag.y;}
+      else{_LG.drag.tbX=_LG.drag.x;_LG.drag.tbY=_LG.drag.y;}
+      _lgRouteEdges(_LG.state,_LG.dir);
+      isDrag=true; _lgSched(); return;
+    }
+
+    // 3. Canvas pan
+    if(_LG.pan.a){
+      _LG.vp.x=_LG.pan.ox+(e.clientX-_LG.pan.sx);
+      _LG.vp.y=_LG.pan.oy+(e.clientY-_LG.pan.sy);
+      isDrag=true; _lgSched(); return;
+    }
+
+    // 4. Marquee drag — update corner, recompute selection
+    if(_LG.marq){
+      const{x:wx,y:wy}=_lgS2W(sx,sy);
+      _LG.marq.cx=wx; _LG.marq.cy=wy;
+
+      // World-space marquee bounds
+      const rx=Math.min(_LG.marq.sx,wx), ry=Math.min(_LG.marq.sy,wy);
+      const rw=Math.abs(wx-_LG.marq.sx), rh=Math.abs(wy-_LG.marq.sy);
+
+      // Reset to base selection (nodes selected before this marquee started)
+      _LG.sel=new Set(_LG.marq.base);
+      // Add any nodes whose bounding box overlaps the rectangle
+      Object.values(_LG.state.nodes).forEach(n=>{
+        if(n.x<rx+rw && n.x+n.w>rx && n.y<ry+rh && n.y+n.h>ry)
+          _LG.sel.add(n.id);
+      });
+      isDrag=true; _lgSched(); return;
+    }
+
+    // 5. Hover detection
+    const prev=_LG.hov; _LG.hov=_lgHit(sx,sy);
     cv.style.cursor=_LG.hov?'grab':'default';
     if(prev!==_LG.hov)_lgSched();
   };
+
   cv.onmousedown=e=>{
+    isDrag=false;
+
+    // Middle / right / alt+left → pan
+    if(e.button===1||e.button===2||(e.button===0&&e.altKey)){
+      _LG.pan.a=true;_LG.pan.sx=e.clientX;_LG.pan.sy=e.clientY;
+      _LG.pan.ox=_LG.vp.x;_LG.pan.oy=_LG.vp.y;
+      cv.style.cursor='grabbing'; return;
+    }
     if(e.button!==0)return;
-    const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
-    const hit=_lgHit(sx,sy);_LG.dragMoved=false;
-    if(hit){_LG.drag=hit;const{x:wx,y:wy}=_lgS2W(sx,sy);_LG.dragOff={x:wx-hit.x,y:wy-hit.y};cv.style.cursor='grabbing';}
-    else{_LG.pan.a=true;_LG.pan.sx=e.clientX;_LG.pan.sy=e.clientY;_LG.pan.ox=_LG.vp.x;_LG.pan.oy=_LG.vp.y;cv.style.cursor='grabbing';}
-  };
-  cv.onmouseup=e=>{
-    const wasDrag=_LG.drag,wasMoved=_LG.dragMoved;
-    _LG.drag=null;_LG.pan.a=false;cv.style.cursor=_LG.hov?'grab':'default';
-    if(wasDrag&&!wasMoved&&!wasDrag.isSelf){
-      hideLineagePanel();
-      setTimeout(()=>navToRef(wasDrag.schema+'||'+wasDrag.type+'||'+wasDrag.name,wasDrag.schema,wasDrag.type,wasDrag.name),80);
+
+    const r=cv.getBoundingClientRect();
+    const sx=e.clientX-r.left, sy=e.clientY-r.top;
+    const hit=_lgHit(sx,sy);
+
+    if(hit){
+      // Shift/Ctrl → additive toggle to selection
+      if(e.shiftKey||e.ctrlKey||e.metaKey){
+        if(_LG.sel.has(hit.id)) _LG.sel.delete(hit.id);
+        else                     _LG.sel.add(hit.id);
+        _lgSched(); return;
+      }
+
+      // If clicked node is part of a multi-selection → start group drag
+      if(_LG.sel.has(hit.id)&&_LG.sel.size>1){
+        _LG.groupDrag=true;
+        const{x:wx,y:wy}=_lgS2W(sx,sy);
+        _LG.groupDragOffsets=[];
+        _LG.sel.forEach(id=>{
+          const n=_LG.state.nodes[id]; if(!n)return;
+          _LG.groupDragOffsets.push({id, ox:n.x-wx, oy:n.y-wy});
+        });
+        cv.style.cursor='grabbing'; return;
+      }
+
+      // Single node drag — clear selection first (unless already selected alone)
+      if(!_LG.sel.has(hit.id)) _LG.sel.clear();
+      _LG.drag=hit;
+      const{x:wx,y:wy}=_lgS2W(sx,sy);
+      _LG.dragOff={x:wx-hit.x, y:wy-hit.y};
+      cv.style.cursor='grabbing';
+
+    } else {
+      // Click on empty space — start marquee OR pan
+      // Shift/Ctrl starts additive marquee (keeps existing selection as base)
+      // Plain click clears selection and starts fresh marquee
+      if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey) _LG.sel.clear();
+      const{x:wx,y:wy}=_lgS2W(sx,sy);
+      _LG.marq={sx:wx, sy:wy, cx:wx, cy:wy, base:new Set(_LG.sel)};
+      cv.style.cursor='crosshair';
     }
   };
-  cv.onmouseleave=()=>{_LG.hov=null;_LG.drag=null;_LG.pan.a=false;_lgSched();};
-  cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect();_lgZoom(e.deltaY<0?1.12:0.89,e.clientX-r.left,e.clientY-r.top);};
-  if(!_LG._evBound){_LG._evBound=true;
-    window.addEventListener('mouseup',()=>{_LG.drag=null;_LG.pan.a=false;});
-  window.addEventListener('resize',()=>{
-    if(!document.getElementById('lineage-panel').classList.contains('vis'))return;
-    const wrap=document.getElementById('lineage-scroll');
-    if(_LG.cv&&wrap){_LG.cv.width=wrap.clientWidth||900;_LG.cv.height=wrap.clientHeight||500;_lgSched();}
-  });
-  } // end _evBound guard
+
+  cv.onmouseup=e=>{
+    const wasIsDrag=isDrag;
+
+    // End group drag
+    if(_LG.groupDrag){
+      _LG.groupDrag=false; _LG.groupDragOffsets=[];
+      cv.style.cursor=_LG.hov?'grab':'default';
+      _lgSched(); return;
+    }
+
+    const wasDrag=_LG.drag;
+    _LG.drag=null; _LG.pan.a=false;
+
+    // End marquee — keep final selection, clear rectangle
+    if(_LG.marq){
+      const marqWasTiny=
+        Math.abs(_LG.marq.cx-_LG.marq.sx)<4&&
+        Math.abs(_LG.marq.cy-_LG.marq.sy)<4;
+      _LG.marq=null;
+      // If marquee was effectively a point-click on empty space, clear selection
+      if(marqWasTiny&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+        _LG.sel.clear(); _LG.pinned=null;
+      }
+      cv.style.cursor=_LG.hov?'grab':'default';
+      _lgSched(); return;
+    }
+
+    cv.style.cursor=_LG.hov?'grab':'default';
+
+    // Single node click (no drag) → toggle pin
+    if(!wasIsDrag&&e.button===0){
+      const r=cv.getBoundingClientRect();
+      const hit=_lgHit(e.clientX-r.left, e.clientY-r.top);
+      if(hit&&!hit.self&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+        _LG.pinned=(_LG.pinned===hit)?null:hit;
+      } else if(!hit&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+        _LG.pinned=null;
+      }
+    }
+    _lgSched();
+  };
+
+  cv.onmouseleave=()=>{
+    _LG.hov=null; _LG.drag=null; _LG.pan.a=false;
+    _LG.groupDrag=false; _LG.marq=null;
+    cv.style.cursor='default'; _lgSched();
+  };
+
+  cv.onwheel=e=>{
+    e.preventDefault();
+    const r=cv.getBoundingClientRect();
+    _lgZoom(e.deltaY<0?1.12:0.89, e.clientX-r.left, e.clientY-r.top);
+  };
+
+  if(!_LG._evBound){
+    _LG._evBound=true;
+    window.addEventListener('mouseup',()=>{
+      _LG.drag=null; _LG.pan.a=false;
+      _LG.groupDrag=false; _LG.groupDragOffsets=[];
+      if(_LG.marq){_LG.marq=null;_lgSched();}
+    });
+    window.addEventListener('resize',()=>{
+      if(!document.getElementById('lineage-panel').classList.contains('vis'))return;
+      const wrap=document.getElementById('lineage-scroll');
+      if(!_LG.cv||!wrap)return;
+      const dpr=_LG.dpr;
+      const W=wrap.clientWidth||900, H=wrap.clientHeight||500;
+      _LG.cv.width=W*dpr; _LG.cv.height=H*dpr;
+      _LG.cv.style.width=W+'px'; _LG.cv.style.height=H+'px';
+      _LG.ctx.scale(dpr,dpr);
+      _lgSched();
+    });
+  }
 }
 
+// ── Show / hide ───────────────────────────────────────────────────────────────
 function showLineagePanel(row){
   const det=g('det');det.style.display='none';det.classList.remove('vis');
   document.getElementById('lineage-panel').classList.add('vis');
@@ -3523,136 +3805,150 @@ function showLineagePanel(row){
   document.getElementById('lg-stats').textContent='Loading\u2026';
   const depthEl=document.getElementById('lg-depth');if(depthEl)depthEl.textContent='';
   const pctEl=document.getElementById('lg-zoom-pct');if(pctEl)pctEl.textContent='100%';
-  _LG.row=row;_LG.nodes=[];_LG.edges=[];_LG.nm={};_LG.hov=null;_LG.drag=null;_LG.pan.a=false;_LG.vp={x:0,y:0,s:1};
+
+  // Reset state
+  _LG.row=row; _LG.hov=null; _LG.pinned=null; _LG.drag=null; _LG.pan.a=false;
+  _LG.sel=new Set(); _LG.marq=null; _LG.groupDrag=false; _LG.groupDragOffsets=[];
+  _LG.state={nodes:{},edges:[],maxLayer:0}; _LG.vp={x:0,y:0,s:1};
 
   const wrap=document.getElementById('lineage-scroll');
-  wrap.innerHTML='';wrap.style.cssText='flex:1;overflow:hidden;padding:0;position:relative';
-  const cv=document.createElement('canvas');
-  cv.style.cssText='display:block;width:100%;height:100%';
-  wrap.appendChild(cv);
-  _LG.cv=cv;cv.width=wrap.clientWidth||900;cv.height=wrap.clientHeight||500;
-  _LG.ctx=cv.getContext('2d',{alpha:false});
-  _lgDraw();_lgBind(cv);
+  const cv=_lgInitCanvas(wrap);
+  _lgDraw();
+  _lgBind(cv);
 
   fetch('/api/lineage?schema='+encodeURIComponent(row.schema_name)+'&name='+encodeURIComponent(row.object_name))
     .then(r=>r.json())
     .then(data=>{
-      if(data.error||!data.nodes?.length){document.getElementById('lg-stats').textContent='No lineage found';return;}
-      document.getElementById('lg-stats').textContent=data.upstream_count+'\u2191  '+data.downstream_count+'\u2193';
+      if(data.error||!data.nodes?.length){
+        document.getElementById('lg-stats').textContent='No lineage found';return;
+      }
+      document.getElementById('lg-stats').textContent=
+        data.upstream_count+'\u2191  '+data.downstream_count+'\u2193';
       if(depthEl)depthEl.textContent='depth: '+data.depth;
-      _LG.nodes=data.nodes.map(n=>({id:n.id,name:n.name,schema:n.schema,type:(n.type||'TABLE').toUpperCase(),isSelf:n.role==='self',level:n.level,x:0,y:0}));
-      _LG.edges=data.edges.map(e=>({from:e.from,to:e.to}));
-      _LG.nm={};_LG.nodes.forEach(n=>{_LG.nm[n.id]=n;});
-      _lgLayout();_lgFit();
+      document.getElementById('stats-counter-lg')&&
+        (document.getElementById('stats-counter-lg').textContent=
+          data.nodes.length+' nodes \u00b7 '+data.edges.length+' edges \u00b7 depth '+(data.depth+1));
+
+      // Parse API response into engine format
+      _LG.state=_lgParseApiData(data);
+
+      // Run layout (computes both LR+TB, marks back-edges)
+      _lgApplyLayout(_LG.state);
+
+      // Set node sizes and load LR coordinates as default
+      _LG.dir='LR';
+      Object.values(_LG.state.nodes).forEach(n=>{
+        n.x=n.lrX; n.y=n.lrY; n.w=_LGC.Node.LR_W; n.h=_LGC.Node.LR_H;
+      });
+      const lbl=document.getElementById('lg-dir-label');if(lbl)lbl.textContent='LR';
+
+      // Route edges
+      _lgRouteEdges(_LG.state,_LG.dir);
+      _lgFit();
     })
     .catch(()=>{document.getElementById('lg-stats').textContent='Error loading lineage';});
 }
 
-// Toolbar button wiring
+// Toolbar wiring
 window.addEventListener('load',()=>{
   const lb=id=>document.getElementById(id);
   if(lb('lg-fit'))    lb('lg-fit').onclick=_lgFit;
-  if(lb('lg-zoom-in'))lb('lg-zoom-in').onclick=()=>_lgZoom(1.2);
-  if(lb('lg-zoom-out'))lb('lg-zoom-out').onclick=()=>_lgZoom(0.83);
-  if(lb('lg-dir'))    lb('lg-dir').onclick=()=>{
-    _LG.dir=_LG.dir==='LR'?'TB':'LR';
-    const lbl=lb('lg-dir-label');if(lbl)lbl.textContent=_LG.dir;
-    const ico=lb('lg-dir-icon');
-    if(ico)ico.innerHTML=_LG.dir==='TB'
-      ?'<line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 5 19 12"/>'
-      :'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17"/><polyline points="17 7 17 17"/>';
-    if(_LG.nodes.length){_lgLayout();_lgFit();}
-  };
+  if(lb('lg-zoom-in'))lb('lg-zoom-in').onclick=()=>_lgZoom(1.15);
+  if(lb('lg-zoom-out'))lb('lg-zoom-out').onclick=()=>_lgZoom(0.87);
+  if(lb('lg-dir'))    lb('lg-dir').onclick=()=>_lgSetDir(_LG.dir==='LR'?'TB':'LR');
   if(lb('lg-png'))    lb('lg-png').onclick=_lgExportPNG;
 });
 
+// ── PNG Export ────────────────────────────────────────────────────────────────
 function _lgExportPNG(){
-  if(!_LG.nodes.length||!_LG.row)return;
+  const ns=Object.values(_LG.state.nodes);
+  if(!ns.length||!_LG.row)return;
   const PAD=48,DPR=2;
-  const xs=_LG.nodes.map(n=>n.x),ys=_LG.nodes.map(n=>n.y);
-  const x0=Math.min(...xs),x1=Math.max(...xs)+_LG.NW;
-  const y0=Math.min(...ys),y1=Math.max(...ys)+_LG.NH;
-  const W=x1-x0+PAD*2,H=y1-y0+PAD*2;
+  const x0=Math.min(...ns.map(n=>n.x)), y0=Math.min(...ns.map(n=>n.y));
+  const x1=Math.max(...ns.map(n=>n.x+n.w)), y1=Math.max(...ns.map(n=>n.y+n.h));
+  const W=x1-x0+PAD*2, H=y1-y0+PAD*2;
   const off=document.createElement('canvas');
-  off.width=W*DPR;off.height=H*DPR;
-  const ctx=off.getContext('2d');ctx.scale(DPR,DPR);
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  const sp=22;ctx.fillStyle='rgba(0,0,0,.055)';
-  for(let x=0;x<W;x+=sp)for(let y=0;y<H;y+=sp)ctx.fillRect(x,y,1.2,1.2);
-  const ox=-x0+PAD,oy=-y0+PAD;
-  // Edges — distributed ports, direction-locked (PNG export)
-  const TB=_LG.dir==='TB';
-  const pxC={},pnC={},pxI={},pnI={};
-  _LG.edges.forEach(e=>{pxC[e.from]=(pxC[e.from]||0)+1; pnC[e.to]=(pnC[e.to]||0)+1;});
-  const pxCur={},pnCur={};
-  _LG.edges.forEach(e=>{
-    pxCur[e.from]=pxCur[e.from]||0; pnCur[e.to]=pnCur[e.to]||0;
-    pxI[e.from+'->'+e.to]=pxCur[e.from]++; pnI[e.from+'->'+e.to]=pnCur[e.to]++;
-  });
-  function prt(i,total,a,b){if(total===1)return(a+b)/2;const p=(b-a)*.15;return a+p+i*((b-a-p*2)/(total-1));}
-  _LG.edges.forEach(e=>{
-    const fn=_LG.nm[e.from],tn=_LG.nm[e.to];if(!fn||!tn)return;
-    const ek=e.from+'->'+e.to;
-    let sx2,sy2,tx2,ty2,cpx1,cpy1,cpx2,cpy2;
-    if(TB){
-      sx2=prt(pxI[ek],pxC[e.from],fn.x,fn.x+_LG.NW)+ox; sy2=fn.y+_LG.NH+oy;
-      tx2=prt(pnI[ek],pnC[e.to],  tn.x,tn.x+_LG.NW)+ox; ty2=tn.y+oy;
-      const bend=Math.max(Math.abs(ty2-sy2)*0.45,22);
-      cpx1=sx2;cpy1=sy2+bend;cpx2=tx2;cpy2=ty2-bend;
-    } else {
-      sx2=fn.x+_LG.NW+ox; sy2=prt(pxI[ek],pxC[e.from],fn.y,fn.y+_LG.NH)+oy;
-      tx2=tn.x+ox;         ty2=prt(pnI[ek],pnC[e.to],  tn.y,tn.y+_LG.NH)+oy;
-      const bend=Math.max(Math.abs(tx2-sx2)*0.45,22);
-      cpx1=sx2+bend;cpy1=sy2;cpx2=tx2-bend;cpy2=ty2;
+  off.width=W*DPR; off.height=H*DPR;
+  const ctx=off.getContext('2d'); ctx.scale(DPR,DPR);
+
+  // Background
+  ctx.fillStyle='#f5f4f1'; ctx.fillRect(0,0,W,H);
+  const sp=16; ctx.fillStyle='rgba(0,0,0,.038)';
+  for(let x=0;x<W;x+=sp)for(let y=0;y<H;y+=sp)ctx.fillRect(x,y,1,1);
+
+  const ox=-x0+PAD, oy=-y0+PAD;
+  const faceT={right:{x:1,y:0},left:{x:-1,y:0},bottom:{x:0,y:1},top:{x:0,y:-1}};
+
+  // Edges
+  _LG.state.edges.forEach(e=>{
+    const src=_LG.state.nodes[e.f], tgt=_LG.state.nodes[e.t]; if(!src||!tgt)return;
+    if(e.isBack){
+      const fp={x:src.x+src.w*0.35+ox, y:src.y+oy};
+      const tp={x:tgt.x+tgt.w*0.35+ox, y:tgt.y+oy};
+      const arcY=Math.min(fp.y,tp.y)-Math.max(30,Math.hypot(tp.x-fp.x,tp.y-fp.y)*0.25);
+      ctx.setLineDash([5,4]); ctx.strokeStyle=_LGC.Colors.CYCLE_LINE; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(fp.x,fp.y);
+      ctx.bezierCurveTo(fp.x,arcY,tp.x,arcY,tp.x,tp.y); ctx.stroke();
+      ctx.setLineDash([]); return;
     }
-    ctx.beginPath();ctx.moveTo(sx2,sy2);
-    ctx.bezierCurveTo(cpx1,cpy1,cpx2,cpy2,tx2,ty2);
-    ctx.strokeStyle='rgba(180,178,170,.85)';ctx.lineWidth=1.5;ctx.stroke();
-    const ang=Math.atan2(ty2-cpy2,tx2-cpx2);const aw=6;
-    ctx.save();ctx.translate(tx2,ty2);ctx.rotate(ang);
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-aw*1.5,-aw*.55);ctx.lineTo(-aw*1.5,aw*.55);
-    ctx.closePath();ctx.fillStyle='rgba(160,158,150,.9)';ctx.fill();ctx.restore();
+    const fp=e._exit?{x:e._exit.x+ox,y:e._exit.y+oy}:{x:src.x+src.w+ox,y:src.y+src.h/2+oy};
+    const tp=e._enter?{x:e._enter.x+ox,y:e._enter.y+oy}:{x:tgt.x+ox,y:tgt.y+tgt.h/2+oy};
+    const ft=faceT[e._exitFace||'right']||{x:1,y:0};
+    const tt=faceT[e._enterFace||'left']||{x:-1,y:0};
+    const dist=Math.hypot(tp.x-fp.x,tp.y-fp.y);
+    const bend=Math.min(Math.max(dist*0.15,12),Math.max(dist*0.55,15));
+    const sc1={x:fp.x+ft.x*bend,y:fp.y+ft.y*bend};
+    const sc2={x:tp.x+tt.x*bend,y:tp.y+tt.y*bend};
+    const ang=Math.atan2(tp.y-sc2.y,tp.x-sc2.x);
+    const aw=6;
+    const sx2=tp.x-Math.cos(ang)*aw*1.5, sy2=tp.y-Math.sin(ang)*aw*1.5;
+    ctx.strokeStyle=_LGC.Colors.LINE; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(fp.x,fp.y);
+    ctx.bezierCurveTo(sc1.x,sc1.y,sc2.x,sc2.y,sx2,sy2); ctx.stroke();
+    ctx.fillStyle='#9a9690';
+    ctx.save(); ctx.translate(tp.x,tp.y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-aw*1.9,-aw*0.62); ctx.lineTo(-aw*1.9,aw*0.62);
+    ctx.fill(); ctx.restore();
   });
+
   // Nodes
-  _LG.nodes.forEach(n=>{
-    const nx=n.x+ox,ny=n.y+oy,nw=_LG.NW,nh=_LG.NH,r=5;
-    const S=TYPE_BADGE_STYLE[n.type]||{bg:'#f3f4f6',color:'#374151'};
-    const isSelf=n.isSelf;
-    ctx.beginPath();ctx.roundRect(nx,ny,nw,nh,r);ctx.fillStyle='#fff';ctx.fill();
-    ctx.strokeStyle=isSelf?'#f5ce00':S.color+'66';ctx.lineWidth=isSelf?2:1;ctx.stroke();
-    ctx.beginPath();ctx.roundRect(nx,ny,4,nh,[r,0,0,r]);ctx.fillStyle=S.color;ctx.fill();
-    ctx.font='600 8px Inter,sans-serif';ctx.fillStyle=S.color;ctx.textBaseline='top';ctx.textAlign='left';
-    const tag=n.type==='MATERIALIZED VIEW'?'MV':n.type==='PROCEDURE'?'PROC':n.type==='FUNCTION'?'FN':n.type;
-    ctx.fillText(tag,nx+7,ny+3);
-    ctx.font='400 8px Fira Code,monospace';ctx.fillStyle='#bbb';ctx.textAlign='right';ctx.textBaseline='middle';
-    let sc=n.schema||'';while(sc.length>2&&ctx.measureText(sc).width>60)sc=sc.slice(0,-1);
-    ctx.fillText(sc,nx+nw-5,ny+nh*.65);
-    ctx.font=(isSelf?'700':'500')+' 10px Fira Code,monospace';ctx.fillStyle=isSelf?'#7a6600':'#1a1a1a';ctx.textAlign='left';ctx.textBaseline='middle';
-    let nm=n.name;while(nm.length>4&&ctx.measureText(nm).width>nw*.60)nm=nm.slice(0,-1);
-    if(nm!==n.name)nm+='\u2026';ctx.fillText(nm,nx+7,ny+nh*.65);
+  ns.forEach(n=>{
+    const nx=n.x+ox, ny=n.y+oy, nw=n.w, nh=n.h, r=_LGC.Node.RADIUS;
+    const typeColor=_LGC.Colors[n.type]||_LGC.Colors.DEFAULT;
+    ctx.fillStyle=_LGC.Colors.CARD_BG;
+    _lgRR(ctx,nx,ny,nw,nh,r); ctx.fill();
+    ctx.strokeStyle=n.self?_LGC.Colors.HIGHLIGHT:typeColor+'66'; ctx.lineWidth=n.self?2:0.8;
+    _lgRR(ctx,nx,ny,nw,nh,r); ctx.stroke();
+    // Accent stripe
+    const st=5;
+    ctx.fillStyle=n.self?_LGC.Colors.HIGHLIGHT:typeColor;
+    ctx.beginPath();
+    ctx.moveTo(nx,ny+r); ctx.quadraticCurveTo(nx,ny,nx+r,ny);
+    ctx.lineTo(nx+st,ny); ctx.lineTo(nx+st,ny+nh);
+    ctx.lineTo(nx+r,ny+nh); ctx.quadraticCurveTo(nx,ny+nh,nx,ny+nh-r);
+    ctx.closePath(); ctx.fill();
+    // Type label
+    ctx.font=`700 8.5px 'Segoe UI',sans-serif`;
+    ctx.fillStyle=typeColor+'cc'; ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText(_LGC.Labels[n.type]||'',nx+nw-5,ny+4);
+    // Schema
+    if(n.schema){
+      ctx.font='400 8px monospace'; ctx.fillStyle=_LGC.Colors.TEXT_MUTED; ctx.textAlign='left';
+      ctx.fillText(n.schema,nx+9,ny+4);
+    }
+    // Name
+    ctx.font=`${n.self?700:500} 11px monospace`;
+    ctx.fillStyle=n.self?'#92400e':_LGC.Colors.TEXT_MAIN;
+    ctx.textAlign='left'; ctx.textBaseline='middle';
+    let lbl=n.name;
+    const maxW=nw*0.85-14;
+    while(lbl.length>4&&ctx.measureText(lbl).width>maxW)lbl=lbl.slice(0,-1);
+    ctx.fillText(lbl+(lbl!==n.name?'\u2026':''),nx+10,ny+nh*0.65);
   });
+
   const a=document.createElement('a');
   a.download=_LG.row.schema_name+'.'+_LG.row.object_name+'_lineage.png';
-  a.href=off.toDataURL('image/png');a.click();
-}
-function _mkLgNode(node, isSelf){
-  const el=div('lg-node'+(isSelf?' self':''));
-  const ot=(node.type||'TABLE').toUpperCase();
-  const s=TYPE_BADGE_STYLE[ot]||{bg:'#f3f4f6',color:'#374151'};
-  const badge=document.createElement('span');badge.className='obj-type-badge';
-  badge.style.cssText='background:'+s.bg+';color:'+s.color+';flex-shrink:0';
-  badge.textContent=ot==='MATERIALIZED VIEW'?'MV':ot==='PROCEDURE'?'PROC':ot==='FUNCTION'?'FN':ot;
-  const nm=document.createElement('span');nm.className='lg-node-name';
-  nm.textContent=node.name;nm.title=node.schema+'.'+node.name+' ('+ot+')';
-  const sc=document.createElement('span');sc.className='lg-node-schema';sc.textContent=node.schema;
-  el.append(badge,nm,sc);
-  if(!isSelf){
-    el.onclick=()=>{
-      hideLineagePanel();
-      setTimeout(()=>navToRef(node.schema+'||'+node.type+'||'+node.name,node.schema,node.type,node.name),80);
-    };
-  }
-  return el;
+  a.href=off.toDataURL('image/png'); a.click();
 }
 
 // ── Data Lineage toggle ────────────────────────────────────────────────────────
@@ -3665,64 +3961,6 @@ function hideLineagePanel(){
 
 function toggleLineageSection(row){showLineagePanel(row);}
 
-
-// Scans all loaded rows to find:
-//   READS FROM: objects whose name appears after FROM/JOIN in this object's DDL
-//   USED BY:    objects whose DDL contains this object's name after FROM/JOIN/INSERT INTO
-// Only matches against actual object_names in the loaded profile — no false positives.
-
-function _buildObjNameSet(){
-  // lowercase set of all known object names
-  const s=new Set();
-  rows.forEach(r=>{if(r.object_name&&r.object_name.length>1)s.add(r.object_name.toLowerCase());});
-  return s;
-}
-
-// ── Lineage direction helpers ─────────────────────────────────────────────────
-// UPSTREAM  = who writes INTO this object (INSERT/UPDATE/TRUNCATE) → producers
-// DOWNSTREAM = who reads FROM this object (SELECT FROM/JOIN)       → consumers
-
-function _findUpstream(objName, allRows){
-  const nm=objName.toLowerCase();
-  const safe=nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const re=new RegExp('\\b(?:INSERT\\s+INTO|UPDATE|TRUNCATE\\s+(?:TABLE\\s+)?)\\s+(?:"?[\\w]+"?\\.)?"?'+safe+'(?![\\w])','i');
-  return allRows.filter(r=>{
-    if(r.object_name.toLowerCase()===nm)return false;
-    const ot=(r.object_type||'').toUpperCase();
-    if(!['PROCEDURE','FUNCTION','VIEW','MATERIALIZED VIEW'].includes(ot))return false;
-    return re.test(r.definition||'');
-  });
-}
-
-function _findDownstream(objName, allRows){
-  const nm=objName.toLowerCase();
-  const safe=nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const re=new RegExp('\\b(?:FROM|JOIN)\\s+(?:"?[\\w]+"?\\.)?"?'+safe+'(?![\\w])','i');
-  return allRows.filter(r=>{
-    if(r.object_name.toLowerCase()===nm)return false;
-    const ot=(r.object_type||'').toUpperCase();
-    if(!['PROCEDURE','FUNCTION','VIEW','MATERIALIZED VIEW'].includes(ot))return false;
-    return re.test(r.definition||'');
-  });
-}
-
-// _extractReadsFrom — used by BFS canvas builder
-function _extractReadsFrom(ddl, selfName, knownNames){
-  const found=new Set();
-  const pat=/\b(?:FROM|JOIN)\s+(?:"?[\w]+"?\.)?"?([\w]+)"?/gi;
-  let m;
-  while((m=pat.exec(ddl))!==null){
-    const n=m[1].toLowerCase();
-    if(n!==selfName.toLowerCase()&&knownNames.has(n))found.add(n);
-  }
-  return [...found].map(n=>rows.find(r=>r.object_name.toLowerCase()===n)).filter(Boolean);
-}
-
-// _extractUsedBy — used by BFS canvas builder (combines both directions)
-function _extractUsedBy(schema, name){
-  return [..._findUpstream(name, rows), ..._findDownstream(name, rows)]
-    .filter((r,i,a)=>a.findIndex(x=>x.object_name===r.object_name&&x.schema_name===r.schema_name)===i);
-}
 
 
 function rDataLineage(body, row){
@@ -4050,16 +4288,15 @@ function updateScripts(){
   let any=false;
 
   SCRIPT_META.forEach(s=>{
-    const isGrant = s.types.includes('GRANT');
-    // Use server stats for grant detection (works even on grant-only upload)
-    const serverStats = window._ddlStats || {};
-    const isLoaded = isGrant
-      ? (serverStats.total_grants > 0 || rows.some(r=>r.grants&&r.grants.length>0))
-      : s.types.some(t=>loaded.has(t));
+    const isGrant=s.types.includes('GRANT');
+    const serverStats=window._ddlStats||{};
+    const isLoaded=isGrant
+      ?(serverStats.total_grants>0||rows.some(r=>r.grants&&r.grants.length>0))
+      :s.types.some(t=>loaded.has(t));
     if(isLoaded)any=true;
-    const count = isGrant
-      ? (serverStats.total_grants || rows.reduce((a,r)=>a+(r.grants?r.grants.length:0),0))
-      : s.types.reduce((a,t)=>a+rows.filter(r=>r.object_type===t).length,0);
+    const count=isGrant
+      ?(serverStats.total_grants||rows.reduce((a,r)=>a+(r.grants?r.grants.length:0),0))
+      :s.types.reduce((a,t)=>a+rows.filter(r=>r.object_type===t).length,0);
     const row=div('script-row'+(isLoaded?' loaded':' missing'));
     const top=div('script-row-top');
     const dot=div('script-dot'+(isLoaded?' loaded':' missing'));
@@ -4068,22 +4305,69 @@ function updateScripts(){
     top.append(dot,nm,cnt);
     const desc=div('script-desc');desc.textContent=isLoaded?s.desc:'Export '+s.name+'.sql as JSON from QEV2 and load it here.';
     row.append(top,desc);
+
+    // Hidden file input — one per card, triggers hot-reload
+    const fi=document.createElement('input');
+    fi.type='file';fi.accept='.json';fi.style.display='none';
+    fi.addEventListener('change',()=>{
+      if(!fi.files.length)return;
+      reloadScriptFile(fi.files[0],btn,cnt,dot,row,s);
+      fi.value='';
+    });
+    row.appendChild(fi);
+
     const btn=document.createElement('button');
     btn.className='tbtn '+(isLoaded?'clr':'add');
     btn.style.cssText='height:24px;padding:0 10px;font-size:11px;margin-top:6px;align-self:flex-start';
-    btn.textContent=isLoaded?'↺ Reload':'+ Load file';
-    btn.addEventListener('click',()=>openModal('create-profile-modal'));
+    btn.textContent=isLoaded?'\u21ba Reload':'+ Load file';
+    btn.addEventListener('click',()=>fi.click());
     row.appendChild(btn);
     grid.appendChild(row);
   });
 
   const panel=g('scripts-status');
-  if(any&&!g('det').classList.contains('vis')){
+  // Show scripts panel whenever a profile is active (even 0 objects — all cards show as missing)
+  if(_activeProfile){
+    panel.style.display='flex';
+    g('welcome').style.display='none';
+  } else if(any&&!g('det').classList.contains('vis')){
     panel.style.display='flex';
     g('welcome').style.display='none';
   } else if(!any){
     panel.style.display='none';
   }
+}
+
+// \u2500\u2500 Script hot-reload \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+function reloadScriptFile(file,btn,cntEl,dotEl,cardEl,scriptMeta){
+  const origText=btn.textContent;
+  btn.disabled=true;btn.textContent='Loading\u2026';
+  lbOn();hideError();hideWarn();
+  const fd=new FormData();fd.append('file',file);
+  fetch('/upload',{method:'POST',body:fd})
+    .then(r=>r.json())
+    .then(d=>{
+      lbOff();btn.disabled=false;
+      if(d.error){btn.textContent=origText;showError('Reload failed',d.error,'');return;}
+      const existingIdx={};
+      rows.forEach((r,i)=>{existingIdx[r.schema_name+'||'+r.object_name]=i;});
+      let added=0,updated=0;
+      (d.rows||[]).forEach(r=>{
+        const key=r.schema_name+'||'+r.object_name;
+        if(key in existingIdx){rows[existingIdx[key]]=r;updated++;}
+        else{rows.push(r);added++;}
+      });
+      fetch('/api/ddl-stats').then(r=>r.json()).then(s=>{window._ddlStats=s;}).catch(()=>{});
+      buildTree();renderTree(g('srch').value||'');updateSB();updateScripts();
+      if(activeId){
+        const parts=activeId.split('||');
+        const refreshRow=rows.find(r=>r.schema_name===parts[0]&&r.object_name===parts[2]);
+        if(refreshRow)renderDetail(refreshRow);
+      }
+      const summary=added?`${added} added, ${updated} updated`:`${updated} updated`;
+      toast(`Reloaded ${file.name} \u2014 ${summary}`);
+    })
+    .catch(err=>{lbOff();btn.disabled=false;btn.textContent=origText;showError('Network error',err.message,'');});
 }
 
 // ── Status bar updater ─────────────────────────────────────────────────────────
